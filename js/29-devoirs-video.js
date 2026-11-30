@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z99 (30/11/2026)
+// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z100 (30/11/2026)
 // ===================== REPLAY DÉCLIC (ex « Devoirs vidéo ») =====================
 // Le coach prépare un « Replay » : 1 à 5 clips (liens Drive / Dropbox / lien direct) avec, pour chaque clip, 0 à 3 questions
 // (choix unique, choix multiples, réponse libre). Tous les joueurs U15 (équipes 1 et 2) le voient dans leur espace, regardent
@@ -137,14 +137,15 @@ function dvRender() {
   try { if (typeof ejtRefresh === 'function') ejtRefresh(); } catch (e) {}   // z98 : pastille « à faire » de la carte
   var el = document.getElementById('ej-c-devoirs'); if (!el) return;
   if (!dvList.length) { el.innerHTML = '<div style="text-align:center;padding:14px;color:var(--gris-texte);font-size:12px;">' + (dvOk ? 'Pas de Replay pour le moment. Reviens bientôt 👀' : 'Contenu indisponible (connexion ?).') + '</div>'; return; }
-  el.innerHTML = dvStatsHtml() + dvList.map(function (d, i) {
+  var goalD = null; dvList.forEach(function (d) { if (!goalD && dvExtras(d).goal && dvExtras(d).goal.n) goalD = d; });
+  el.innerHTML = dvStatsHtml() + '<div class="dv-grid">' + dvList.map(function (d, i) {
     var nq = dvQuestions(d), nd = dvDone(d), nc = (d.clips || []).length, fait = nq && nd >= nq;
     var state = fait ? '✔ Fait · revoir' : (nd ? 'Continuer ▶' : '▶ C\'est parti !');
     var bar = nq ? '<div class="dv-bar"><i style="width:' + Math.round(100 * nd / nq) + '%"></i></div>' : '';
     var pos = 0; (d.clips || []).forEach(function (c) { if (c.positive) pos++; });
-    return '<div class="dv-card">' + dvThumbHtml(d) + '<div class="dv-card-t">' + dvEsc(d.title) + '</div><div class="dv-card-s">' + nc + ' clip' + (nc > 1 ? 's' : '') + (nq ? ' · ' + nq + ' question' + (nq > 1 ? 's' : '') : '') + (pos ? ' · ⭐ belle action' : '') + ' ' + dvUntilLabel(d) + '</div>' + bar + dvGoalHtml(d) +
+    return '<div class="dv-card">' + dvThumbHtml(d) + '<div class="dv-card-t">' + dvEsc(d.title) + '</div><div class="dv-card-s">' + nc + ' clip' + (nc > 1 ? 's' : '') + (nq ? ' · ' + nq + ' question' + (nq > 1 ? 's' : '') : '') + (pos ? ' · ⭐ belle action' : '') + ' ' + dvUntilLabel(d) + '</div>' + bar +
       '<button type="button" class="dv-go' + (fait ? ' done' : '') + '" onclick="dvStart(' + i + ')">' + state + '</button></div>';
-  }).join('');
+  }).join('') + '</div>' + (goalD ? dvGoalHtml(goalD) : '');
 }
 
 // ----- le parcours plein écran -----
