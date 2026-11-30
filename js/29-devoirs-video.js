@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z97 (30/11/2026)
+// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z98 (30/11/2026)
 // ===================== REPLAY DÉCLIC (ex « Devoirs vidéo ») =====================
 // Le coach prépare un « Replay » : 1 à 5 clips (liens Drive / Dropbox / lien direct) avec, pour chaque clip, 0 à 3 questions
 // (choix unique, choix multiples, réponse libre). Tous les joueurs U15 (équipes 1 et 2) le voient dans leur espace, regardent
@@ -115,6 +115,7 @@ function dvGoalHtml(d) {
   return '<div class="dv-goal' + (ok ? ' ok' : '') + '"><div>🎯 <b>Objectif du groupe</b> : ' + g.n + ' joueur' + (g.n > 1 ? 's' : '') + (g.text ? ' → ' + dvEsc(g.text) : '') + '</div><div class="dv-bar"><i style="width:' + pc + '%"></i></div><div class="dv-st-nx">' + (ok ? '✅ Objectif atteint, bravo le groupe !' : n + ' / ' + g.n + ' : encore ' + (g.n - n) + ' pour débloquer') + '</div></div>';
 }
 function dvRender() {
+  try { if (typeof ejtRefresh === 'function') ejtRefresh(); } catch (e) {}   // z98 : pastille « à faire » de la carte
   var el = document.getElementById('ej-c-devoirs'); if (!el) return;
   if (!dvList.length) { el.innerHTML = '<div style="text-align:center;padding:14px;color:var(--gris-texte);font-size:12px;">' + (dvOk ? 'Pas de Replay pour le moment. Reviens bientôt 👀' : 'Contenu indisponible (connexion ?).') + '</div>'; return; }
   el.innerHTML = dvStatsHtml() + dvList.map(function (d, i) {

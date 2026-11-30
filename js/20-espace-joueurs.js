@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/20-espace-joueurs.js — dernière modification : version z25 (05/11/2026)
+// Prépa U15 HBCCS — js/20-espace-joueurs.js — dernière modification : version z98 (30/11/2026)
 // ===================== ESPACE JOUEURS : REGISTRE DES RUBRIQUES =====================
 // Chaque rubrique de l'Espace Joueurs se déclare avec ejRegister(). La page Réglages › Espace Joueurs
 // › « Rubriques » est GÉNÉRÉE à partir de ce registre : une nouvelle rubrique (ou une nouvelle option)
@@ -60,13 +60,15 @@ function ejApplyLayout() {
     if (!box) return;
     const vis = ejModVisible(m.id);
     box.style.order = String(i);
-    box.style.display = vis ? '' : 'none';
+    // z98 : l'écran montre la grille de cartes ; une seule rubrique s'affiche, celle qu'on a ouverte
+    box.style.display = (vis && (typeof ejtOpenId === 'undefined' || ejtOpenId === m.id)) ? '' : 'none';
     if (vis) shown++;
     const t = m.titleEl && document.getElementById(m.titleEl);
     if (t) t.textContent = ejModTitle(m.id);
   });
   const empty = document.getElementById('ej-empty');
   if (empty) empty.style.display = shown ? 'none' : 'block';
+  if (typeof ejtRefresh === 'function') ejtRefresh();
 }
 
 // ----- Page Réglages › Espace Joueurs › Rubriques (générée depuis le registre) -----

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z96 (30/11/2026)
+// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z98 (30/11/2026)
 // ===================== ESPACE COACHS (Supabase Auth) =====================
 const COACH_SPACE_ACTIVATION = new Date('2026-08-17T00:00:00');
 const COACH_LOGINS = [
@@ -359,6 +359,7 @@ function goHome() {
 function enterClubSpace() {
   document.getElementById('screen-home').style.display = 'none';
   document.getElementById('screen-club').style.display = 'block';
+  if (typeof ejtReset === 'function') ejtReset();   // z98 : on arrive toujours sur la grille de cartes
   if (typeof ejApplyLayout === 'function') ejApplyLayout();
   if (typeof ejcLoad === 'function') ejcLoad();
   if (typeof qjLoad === 'function') qjLoad();
@@ -449,6 +450,7 @@ async function ejSettingsSave() {
   }
 }
 function goHomeFromClub() {
+  if (typeof ejtBack === 'function' && ejtBack()) return;   // z98 : depuis une rubrique, « Retour » ramène à la grille
   if (typeof qjAlertTick === 'function') setTimeout(qjAlertTick, 300);
   document.getElementById('screen-club').style.display = 'none';
   document.getElementById('screen-home').style.display = 'flex';
