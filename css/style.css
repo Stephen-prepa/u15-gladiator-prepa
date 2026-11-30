@@ -1767,3 +1767,31 @@ html .cr-fiche-page[data-sc="vert"]{--sc:#1e8a4c;--sc2:#6bb88e;} html .cr-fiche-
 .dv-vb{display:block;width:100%;text-align:left;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:10px;padding:11px;font-size:14px;font-weight:700;margin-bottom:6px;cursor:pointer;}
 .dv-vb.on{border-color:var(--jaune);background:rgba(245,196,0,.15);}
 .dv-vb small{float:right;color:var(--gris-clair);font-weight:400;}
+
+/* z101 — éditeur Replay au format « quiz en ligne » (neutres : thème coach clair ou sombre) */
+.dk-gh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;color:var(--blanc);}
+.dk-badge{background:rgba(245,196,0,.25);border:1px solid #d9b400;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;}
+.dk-badge.over{background:rgba(226,27,60,.18);border-color:#E21B3C;color:#E21B3C;}
+.dk-gauge{height:24px;border-radius:8px;background:rgba(120,130,150,.2);display:flex;overflow:hidden;margin:8px 0 6px;}
+.dk-gauge div{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;min-width:0;overflow:hidden;}
+.dk-pills{display:flex;gap:8px;align-items:center;margin:12px 0 10px;flex-wrap:wrap;}
+.dk-pill{width:38px;height:38px;border-radius:10px;border:2px solid rgba(120,130,150,.45);background:rgba(120,130,150,.12);color:var(--blanc);font-weight:800;font-size:15px;cursor:pointer;}
+.dk-pill.on{border-color:#1368CE;background:#1368CE;color:#fff;}
+.dk-pill.add{border-style:dashed;}
+.dk-types{display:flex;gap:6px;margin-bottom:10px;}
+.dk-t{flex:1;padding:9px 4px;border-radius:10px;border:2px solid rgba(120,130,150,.45);background:rgba(120,130,150,.12);color:var(--blanc);font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;}
+.dk-t.on{border-color:#1368CE;background:#1368CE;color:#fff;}
+.dva-body input.dk-q,input.dk-q{width:100%;box-sizing:border-box;border:2px solid rgba(120,130,150,.45);border-radius:12px;padding:14px 10px;text-align:center;font-size:17px;font-weight:800;background:rgba(120,130,150,.08);color:var(--blanc);margin-bottom:10px;font-family:inherit;}
+.dk-free{border:2px dashed rgba(120,130,150,.45);border-radius:12px;padding:22px 10px;text-align:center;font-size:13px;color:var(--gris-texte);}
+.dk-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.dk-a{position:relative;border-radius:12px;padding:10px 8px;min-height:92px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;}
+.dk-a.opt{opacity:.55;}
+.dk-sh{font-size:20px;line-height:1;}
+.dk-a input.dk-ai,#coachs2-app .dk-a input.dk-ai{width:100%;box-sizing:border-box;border:none;border-bottom:2px solid rgba(255,255,255,.55);border-radius:0;background:transparent;color:#fff;font-size:14px;font-weight:700;padding:6px 2px;font-family:inherit;box-shadow:none;}
+.dk-a input.dk-ai::placeholder,#coachs2-app .dk-a input.dk-ai::placeholder{color:rgba(255,255,255,.8);}
+.dk-a input.dk-ai:focus,#coachs2-app .dk-a input.dk-ai:focus{outline:none;border-bottom-color:#fff;}
+.dk-ck{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.25);border:2px solid #fff;color:#26890C;font-size:15px;font-weight:900;line-height:1;padding:0;cursor:pointer;}
+.dk-a.ok .dk-ck{background:#fff;}
+.dk-x{position:absolute;right:8px;bottom:42px;background:rgba(0,0,0,.35);border:none;color:#fff;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer;}
+.dk-prop{margin-top:12px;border-top:1px solid rgba(120,130,150,.35);padding-top:8px;}
+.dk-prop .dva-in{flex:none;width:90px;min-width:70px;}

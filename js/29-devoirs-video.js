@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z100 (30/11/2026)
+// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z101 (30/11/2026)
 // ===================== REPLAY DÉCLIC (ex « Devoirs vidéo ») =====================
 // Le coach prépare un « Replay » : 1 à 5 clips (liens Drive / Dropbox / lien direct) avec, pour chaque clip, 0 à 3 questions
 // (choix unique, choix multiples, réponse libre). Tous les joueurs U15 (équipes 1 et 2) le voient dans leur espace, regardent
@@ -324,7 +324,7 @@ async function dvVote(clipId) {
 }
 
 // ============================== CÔTÉ COACH (onglet « Replay ») ==============================
-var dvAdm = { list: [], ans: [], players: [], votes: [], ed: null, res: null, anon: false, msg: '', loaded: false };
+var dvAdm = { list: [], ans: [], players: [], votes: [], memos: [], sel: {}, ed: null, res: null, anon: false, msg: '', loaded: false };
 function dvCoachHeaders(extra) { return Object.assign({}, coachAuthHeaders(), extra || {}); }
 async function dvAdminEnter() {
   var el = document.getElementById('dva-body'); if (!el) return;
@@ -335,10 +335,11 @@ async function dvAdminEnter() {
       fetch(SB_URL + '/rest/v1/devoirs?select=*&order=created_at.desc&limit=100', { headers: dvCoachHeaders() }),
       fetch(SB_URL + '/rest/v1/devoir_reponses?select=*&limit=5000', { headers: dvCoachHeaders() }),
       fetch(SB_URL + '/rest/v1/players?select=code,name&claimed_at=not.is.null&order=name&limit=500', { headers: dvCoachHeaders() }),
-      fetch(SB_URL + '/rest/v1/devoir_votes?select=*&limit=2000', { headers: dvCoachHeaders() })
+      fetch(SB_URL + '/rest/v1/devoir_votes?select=*&limit=2000', { headers: dvCoachHeaders() }),
+      fetch(SB_URL + '/rest/v1/devoir_memos?select=*&limit=2000', { headers: dvCoachHeaders() })
     ]);
     if (!r[0].ok) throw new Error('x');
-    dvAdm.list = await r[0].json(); dvAdm.ans = r[1].ok ? await r[1].json() : []; dvAdm.players = r[2].ok ? await r[2].json() : []; dvAdm.votes = r[3].ok ? await r[3].json() : []; dvAdm.loaded = true;
+    dvAdm.list = await r[0].json(); dvAdm.ans = r[1].ok ? await r[1].json() : []; dvAdm.players = r[2].ok ? await r[2].json() : []; dvAdm.votes = r[3].ok ? await r[3].json() : []; dvAdm.memos = (r[4] && r[4].ok) ? await r[4].json() : []; dvAdm.loaded = true;
   } catch (e) { el.innerHTML = '<div style="color:#e74c3c;font-size:12px;">Impossible de charger (connecte-toi en coach puis rouvre l\'onglet).</div>'; return; }
   dvAdminRender();
 }
@@ -394,17 +395,21 @@ async function dvDel(id) {
 }
 
 // ----- éditeur -----
-function dvEdit0(id) { var d = dvAdmById(id); if (!d) return; dvAdm.res = null; dvAdm.ed = JSON.parse(JSON.stringify({ id: d.id, title: d.title, clips: d.clips || [], extras: dvExtras(d) })); dvAdminRender(); }
+function dvEdit0(id) {
+  var d = dvAdmById(id); if (!d) return; dvAdm.res = null; dvAdm.sel = {};
+  var memos = {}; dvAdm.memos.forEach(function (m) { if (m.devoir_id === id) memos[m.clip_id] = m.memo || ''; });
+  dvAdm.ed = JSON.parse(JSON.stringify({ id: d.id, title: d.title, clips: d.clips || [], extras: dvExtras(d), memos: memos })); dvAdminRender();
+}
 function dvEdClose() { dvAdm.ed = null; dvAdminRender(); }
 function dvEdTitle(v) { dvAdm.ed.title = v; }
-function dvEdX(f, v) { var x = dvAdm.ed.extras; if (f === 'goaln') { x.goal = x.goal || {}; var n = parseInt(v, 10); x.goal.n = n > 0 ? n : 0; } else if (f === 'goalt') { x.goal = x.goal || {}; x.goal.text = v; } else if (f === 'until') x.until = v || ''; else if (f === 'vote') x.vote = !!v; }
+function dvEdX(f, v) { var x = dvAdm.ed.extras; if (f === 'goaln') { x.goal = x.goal || {}; var n = parseInt(v, 10); x.goal.n = n > 0 ? n : 0; } else if (f === 'goalt') { x.goal = x.goal || {}; x.goal.text = v; } else if (f === 'minutes') { var mm = parseInt(v, 10); x.minutes = mm > 0 ? mm : 0; } else if (f === 'until') x.until = v || ''; else if (f === 'vote') x.vote = !!v; }
 function dvEdClipF(ci, f, v) { dvAdm.ed.clips[ci][f] = v; }
 function dvEdPositive(ci, on) { dvAdm.ed.clips[ci].positive = !!on; dvAdminRender(); }
 function dvEdAddClip() { if (dvAdm.ed.clips.length >= DV_MAXCLIPS) return; dvAdm.ed.clips.push({ id: dvUid(), title: '', url: '', player: '', positive: false, questions: [] }); dvAdminRender(); }
 function dvEdDelClip(ci) { if (!confirm('Retirer ce clip et ses questions du Replay ?')) return; dvAdm.ed.clips.splice(ci, 1); dvAdminRender(); }
 function dvEdMoveClip(ci, d) { var a = dvAdm.ed.clips, n = ci + d; if (n < 0 || n >= a.length) return; var t = a[ci]; a[ci] = a[n]; a[n] = t; dvAdminRender(); }
-function dvEdAddQ(ci) { var c = dvAdm.ed.clips[ci]; if ((c.questions || []).length >= DV_MAXQ) return; c.questions = c.questions || []; c.questions.push({ id: dvUid(), type: 'single', text: '', choices: ['', ''], correct: [] }); dvAdminRender(); }
-function dvEdDelQ(ci, qi) { dvAdm.ed.clips[ci].questions.splice(qi, 1); dvAdminRender(); }
+function dvEdAddQ(ci) { var c = dvAdm.ed.clips[ci]; if ((c.questions || []).length >= DV_MAXQ) return; c.questions = c.questions || []; c.questions.push({ id: dvUid(), type: 'single', text: '', choices: ['', ''], correct: [] }); dvAdm.sel[c.id] = c.questions.length - 1; dvAdminRender(); }
+function dvEdDelQ(ci, qi) { if (!confirm('Supprimer cette question ?')) return; var c = dvAdm.ed.clips[ci]; c.questions.splice(qi, 1); dvAdm.sel[c.id] = Math.max(0, qi - 1); dvAdminRender(); }
 function dvEdQF(ci, qi, f, v) { dvAdm.ed.clips[ci].questions[qi][f] = v; }
 function dvEdPause(ci, qi, v) { var t = dvParseTime(v), q = dvAdm.ed.clips[ci].questions[qi]; if (t == null || t <= 0) delete q.pauseAt; else q.pauseAt = Math.round(t * 10) / 10; }
 function dvEdQType(ci, qi, t) { var q = dvAdm.ed.clips[ci].questions[qi]; q.type = t; if (t === 'free') { delete q.choices; q.correct = []; } else { if (!q.choices) q.choices = ['', '']; if (t === 'single' && q.correct.length > 1) q.correct = [q.correct[0]]; } dvAdminRender(); }
@@ -419,9 +424,63 @@ function dvEdCorrect(ci, qi, i, on) {
   if (q.type === 'single') { q.correct = on ? [i] : []; dvAdminRender(); return; }
   if (on && k < 0) q.correct.push(i); if (!on && k >= 0) q.correct.splice(k, 1);
 }
+// ----- éditeur (z101 : format « quiz en ligne » + jauge de séance) -----
+function dvNum(m) { return String(Math.round(m * 10) / 10).replace('.', ','); }
+function dvSelQ(c) { var n = (c.questions || []).length, i = dvAdm.sel[c.id] || 0; return Math.max(0, Math.min(i, n - 1)); }
+function dvEdSel(ci, qi) { var c = dvAdm.ed.clips[ci]; dvAdm.sel[c.id] = qi; dvAdminRender(); }
+function dvEdMemo(ci, v) { var E = dvAdm.ed; E.memos = E.memos || {}; E.memos[E.clips[ci].id] = v; }
+function dvEdSlot(ci, qi, i, v) {
+  var q = dvAdm.ed.clips[ci].questions[qi];
+  if (i >= q.choices.length) { if (!v) return; while (q.choices.length <= i) q.choices.push(''); }
+  q.choices[i] = v;
+}
+function dvEdTick(ci, qi, i) {
+  var q = dvAdm.ed.clips[ci].questions[qi]; if (i >= q.choices.length) return;
+  var k = q.correct.indexOf(i);
+  if (q.type === 'single') q.correct = (k >= 0) ? [] : [i]; else if (k >= 0) q.correct.splice(k, 1); else q.correct.push(i);
+  dvAdminRender();
+}
+function dvGaugeInner(E) {
+  var X = E.extras || {}, tot = X.minutes > 0 ? X.minutes : 20, used = 0, segs = '', scale;
+  E.clips.forEach(function (c) { used += parseFloat(c.discuss) || 0; });
+  scale = Math.max(tot, used) || 1;
+  E.clips.forEach(function (c, i) { var m = parseFloat(c.discuss) || 0; if (m > 0) segs += '<div style="width:' + (m / scale * 100) + '%;background:' + DV_COLORS[i % 4] + '">' + dvNum(m) + '</div>'; });
+  if (tot - used > 0) segs += '<div style="width:' + ((tot - used) / scale * 100) + '%;background:rgba(120,130,150,.35)">' + dvNum(tot - used) + '</div>';
+  var over = used > tot;
+  return '<div class="dk-gh"><span>⏱ Séance vidéo : ' + tot + ' min</span><span class="dk-badge' + (over ? ' over' : '') + '">' + (over ? '⚠ dépasse de ' + dvNum(used - tot) + ' min' : dvNum(used) + ' min prévues') + '</span></div><div class="dk-gauge">' + segs + '</div>' +
+    '<div class="dva-hint">Chaque couleur = un clip (temps prévu : clip + questions + discussion). Gris = marge restante.</div>';
+}
+function dvEdGauge() { var el = document.getElementById('dvk-gauge'); if (el) el.innerHTML = dvGaugeInner(dvAdm.ed); }
+function dvQHtml(ci, c) {
+  var qs = c.questions || [], sel = dvSelQ(c), i, h = '<div class="dk-pills">';
+  for (i = 0; i < qs.length; i++) h += '<button type="button" class="dk-pill' + (i === sel ? ' on' : '') + '" onclick="dvEdSel(' + ci + ',' + i + ')">' + (i + 1) + '</button>';
+  if (qs.length < DV_MAXQ) h += '<button type="button" class="dk-pill add" onclick="dvEdAddQ(' + ci + ')" title="Ajouter une question">＋</button>';
+  h += '<span class="dva-hint" style="margin:0 0 0 4px;">' + (qs.length ? DV_MAXQ + ' questions maximum par clip' : 'Aucune question : le joueur regarde juste le clip') + '</span></div>';
+  if (!qs.length) return h;
+  var qi = sel, q = qs[qi], types = [['single', '☑ Choix simple'], ['multi', '☑☑ Choix multiple'], ['free', '✏️ Réponse libre']];
+  h += '<div class="dk-types">' + types.map(function (t) { return '<button type="button" class="dk-t' + (q.type === t[0] ? ' on' : '') + '" onclick="dvEdQType(' + ci + ',' + qi + ',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+  h += '<input class="dk-q" value="' + dvEsc(q.text) + '" oninput="dvEdQF(' + ci + ',' + qi + ',\'text\',this.value)" placeholder="Écris ta question (courte)">';
+  if (q.type === 'free') {
+    h += '<div class="dk-free">✏️ Le joueur écrira ici une réponse courte (280 caractères).</div>';
+  } else {
+    h += '<div class="dk-g">';
+    for (i = 0; i < 4; i++) {
+      var has = i < q.choices.length, ok = q.correct.indexOf(i) >= 0;
+      h += '<div class="dk-a' + (has ? '' : ' opt') + (ok ? ' ok' : '') + '" style="background:' + DV_COLORS[i] + '"><button type="button" class="dk-ck" title="Bonne réponse" onclick="dvEdTick(' + ci + ',' + qi + ',' + i + ')">' + (ok ? '✓' : '') + '</button><span class="dk-sh">' + DV_SHAPES[i] + '</span>' +
+        '<input class="dk-ai" value="' + dvEsc(has ? q.choices[i] : '') + '" placeholder="Réponse ' + (i + 1) + (i > 1 ? ' (facultatif)' : '') + '" oninput="dvEdSlot(' + ci + ',' + qi + ',' + i + ',this.value)">' +
+        ((has && i > 1 && i === q.choices.length - 1) ? '<button type="button" class="dk-x" title="Retirer cette réponse" onclick="dvEdDelChoice(' + ci + ',' + qi + ',' + i + ')">✕</button>' : '') + '</div>';
+    }
+    h += '</div><div class="dva-hint">Touche le rond ✓ d\'une réponse pour dire que c\'est la bonne. Aucune bonne réponse cochée = question d\'avis.</div>';
+  }
+  h += '<div class="dk-prop"><div class="dva-l" style="margin-top:0">⚙️ Propriétés</div><div class="dva-ch"><span class="dva-sh" style="background:#555">⏸</span><input class="dva-in" style="max-width:90px" value="' + (q.pauseAt ? dvFmt(q.pauseAt) : '') + '" onchange="dvEdPause(' + ci + ',' + qi + ',this.value)" placeholder="0:12"><span class="dva-hint" style="margin:0">« Pause &amp; devine » : le clip s\'arrête à ce moment, avant l\'action (facultatif)</span></div>' +
+    '<button type="button" class="dva-mini" style="margin-top:8px;color:#c0392b" onclick="dvEdDelQ(' + ci + ',' + qi + ')">🗑 Supprimer cette question</button></div>';
+  return h;
+}
 function dvEditorHtml() {
   var E = dvAdm.ed, X = E.extras || {}, g = X.goal || {}, npos = 0; E.clips.forEach(function (c) { if (c.positive) npos++; });
-  var h = '<button type="button" class="dva-btn" onclick="dvEdClose()">← Retour à la liste</button><label class="dva-l">Titre du Replay</label><input class="dva-in" value="' + dvEsc(E.title) + '" oninput="dvEdTitle(this.value)" placeholder="Ex. Défense 0:6 — Carcassonne">' +
+  var h = '<button type="button" class="dva-btn" onclick="dvEdClose()">← Retour à la liste</button><label class="dva-l">Titre du Replay</label><input class="dva-in" value="' + dvEsc(E.title) + '" oninput="dvEdTitle(this.value)" placeholder="Ex. Défense 0:6 — repli et communication">' +
+    '<div class="dva-clip"><div id="dvk-gauge">' + dvGaugeInner(E) + '</div>' +
+    '<label class="dva-l">Durée de la séance vidéo (minutes)</label><input type="number" min="1" class="dva-in" style="max-width:120px" value="' + (X.minutes || '') + '" oninput="dvEdX(\'minutes\',this.value);dvEdGauge()" placeholder="20"></div>' +
     '<div class="dva-clip"><b>🎮 Pour que ce soit fun</b>' +
     '<label class="dva-l">Dispo jusqu\'au (facultatif, sans obligation)</label><input type="date" class="dva-in" value="' + dvEsc(X.until || '') + '" onchange="dvEdX(\'until\',this.value)">' +
     '<label class="dva-l">Objectif du groupe : nombre de joueurs qui finissent le Replay</label><input type="number" min="0" class="dva-in" value="' + (g.n || '') + '" oninput="dvEdX(\'goaln\',this.value)" placeholder="Ex. 12 (laisse vide = pas d\'objectif)">' +
@@ -433,31 +492,40 @@ function dvEditorHtml() {
       '<label class="dva-l">Titre du clip</label><input class="dva-in" value="' + dvEsc(c.title) + '" oninput="dvEdClipF(' + ci + ',\'title\',this.value)" placeholder="Ex. Montée de balle 2e période">' +
       '<label class="dva-l">Lien de la vidéo (Google Drive, Dropbox…)</label><input class="dva-in" value="' + dvEsc(c.url) + '" oninput="dvEdClipF(' + ci + ',\'url\',this.value)" placeholder="https://drive.google.com/file/d/…">' +
       '<label class="dva-l">Joueur concerné (facultatif)</label><input class="dva-in" value="' + dvEsc(c.player) + '" oninput="dvEdClipF(' + ci + ',\'player\',this.value)" placeholder="Ex. Hugo">' +
-      '<label class="dva-ok" style="margin:4px 0 6px;"><input type="checkbox" ' + (c.positive ? 'checked ' : '') + 'onchange="dvEdPositive(' + ci + ',this.checked)"> ⭐ Belle action (à valoriser, peut être votée)</label>';
-    (c.questions || []).forEach(function (q, qi) {
-      h += '<div class="dva-q"><div class="dva-clip-h"><b>❓ Question ' + (qi + 1) + '</b><button type="button" class="dva-mini" onclick="dvEdDelQ(' + ci + ',' + qi + ')">🗑</button></div>' +
-        '<select class="dva-in" onchange="dvEdQType(' + ci + ',' + qi + ',this.value)">' + Object.keys(DV_TYPES).map(function (k) { return '<option value="' + k + '"' + (q.type === k ? ' selected' : '') + '>' + DV_TYPES[k] + '</option>'; }).join('') + '</select>' +
-        '<input class="dva-in" value="' + dvEsc(q.text) + '" oninput="dvEdQF(' + ci + ',' + qi + ',\'text\',this.value)" placeholder="Ta question (courte)">' +
-        '<div class="dva-ch"><span class="dva-sh" style="background:#555">⏸</span><input class="dva-in" value="' + (q.pauseAt ? dvFmt(q.pauseAt) + (q.pauseAt % 1 ? '' : '') : '') + '" onchange="dvEdPause(' + ci + ',' + qi + ',this.value)" placeholder="Pause & devine : le clip s\'arrête à (ex. 0:12), facultatif"></div>';
-      if (q.type !== 'free') {
-        q.choices.forEach(function (ch, i) {
-          h += '<div class="dva-ch"><span class="dva-sh" style="background:' + DV_COLORS[i % 4] + '">' + DV_SHAPES[i % 4] + '</span><input class="dva-in" value="' + dvEsc(ch) + '" oninput="dvEdChoice(' + ci + ',' + qi + ',' + i + ',this.value)" placeholder="Réponse ' + (i + 1) + '">' +
-            '<label class="dva-ok" title="Bonne réponse"><input type="' + (q.type === 'single' ? 'radio' : 'checkbox') + '" name="dvc-' + ci + '-' + qi + '" ' + (q.correct.indexOf(i) >= 0 ? 'checked ' : '') + 'onclick="dvEdCorrect(' + ci + ',' + qi + ',' + i + ',this.checked)"> ✔</label>' +
-            (q.choices.length > 2 ? '<button type="button" class="dva-mini" onclick="dvEdDelChoice(' + ci + ',' + qi + ',' + i + ')">✕</button>' : '') + '</div>';
-        });
-        h += '<div class="dva-row">' + (q.choices.length < 4 ? '<button type="button" class="dva-mini" onclick="dvEdAddChoice(' + ci + ',' + qi + ')">＋ réponse</button>' : '') + '<span class="dva-hint">Coche ✔ la bonne réponse ; rien de coché = question d\'opinion (pas de correction).</span></div>';
-      } else h += '<div class="dva-hint">Le joueur répond par un court texte (280 caractères).</div>';
-      h += '</div>';
-    });
-    h += (c.questions || []).length < DV_MAXQ ? '<button type="button" class="dva-btn" onclick="dvEdAddQ(' + ci + ')">＋ Question</button>' : '<div class="dva-hint">3 questions maximum par clip.</div>';
-    h += '</div>';
+      '<label class="dva-ok" style="margin:4px 0 6px;"><input type="checkbox" ' + (c.positive ? 'checked ' : '') + 'onchange="dvEdPositive(' + ci + ',this.checked)"> ⭐ Belle action (à valoriser, peut être votée)</label>' +
+      '<label class="dva-l">⏱ Temps prévu en séance (minutes : clip + questions + discussion)</label><input type="number" min="0" step="0.5" class="dva-in" style="max-width:120px" value="' + dvEsc(c.discuss == null ? '' : c.discuss) + '" oninput="dvEdClipF(' + ci + ',\'discuss\',this.value);dvEdGauge()" placeholder="3">' +
+      '<label class="dva-l">📝 Mon mémo (jamais visible par les joueurs)</label><textarea class="dva-in" rows="2" oninput="dvEdMemo(' + ci + ',this.value)" placeholder="Ex. Montrer que le 1er relais décide de la défense.">' + dvEsc((E.memos || {})[c.id] || '') + '</textarea>' +
+      dvQHtml(ci, c) + '</div>';
   });
   h += (E.clips.length < DV_MAXCLIPS ? '<button type="button" class="dva-btn" onclick="dvEdAddClip()">＋ Ajouter un clip</button>' : '<div class="dva-hint">5 clips maximum : un Replay doit rester court.</div>') +
     '<div class="dva-row" style="margin-top:14px;"><button type="button" class="dva-btn main" onclick="dvEdSave()">💾 Enregistrer</button></div>';
   return h;
 }
+// Mémos du coach : table à part (devoir_memos), lisible par les coachs seulement
+async function dvSaveMemos(E) {
+  try {
+    var now = new Date().toISOString(), ids = E.clips.map(function (c) { return c.id; });
+    var rows = E.clips.map(function (c) { return { devoir_id: E.id, clip_id: c.id, memo: String((E.memos || {})[c.id] || ''), updated_at: now }; });
+    if (rows.length) {
+      var r = await fetch(SB_URL + '/rest/v1/devoir_memos?on_conflict=devoir_id,clip_id', { method: 'POST', headers: dvCoachHeaders({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }), body: JSON.stringify(rows) });
+      if (!r.ok) throw new Error('m');
+    }
+    var r2 = await fetch(SB_URL + '/rest/v1/devoir_memos?devoir_id=eq.' + E.id + (ids.length ? '&clip_id=not.in.(' + ids.join(',') + ')' : ''), { method: 'DELETE', headers: dvCoachHeaders() });
+    if (!r2.ok) throw new Error('m');
+    dvAdm.memos = dvAdm.memos.filter(function (m) { return m.devoir_id !== E.id; }).concat(rows);
+    return true;
+  } catch (e) { return false; }
+}
 async function dvEdSave() {
   var E = dvAdm.ed, title = String(E.title || '').replace(/^\s+|\s+$/g, '') || 'Replay sans titre', problems = [];
+  E.clips.forEach(function (c) {   // réponses 3 et 4 facultatives : on retire celles restées vides à la fin ; temps prévu en nombre
+    (c.questions || []).forEach(function (q) {
+      if (q.type === 'free' || !q.choices) return;
+      while (q.choices.length > 2 && !String(q.choices[q.choices.length - 1] || '').replace(/\s+/g, '')) q.choices.pop();
+      q.correct = (q.correct || []).filter(function (x) { return x < q.choices.length; });
+    });
+    var dm = parseFloat(c.discuss); if (dm > 0) c.discuss = Math.round(dm * 10) / 10; else delete c.discuss;
+  });
   E.clips.forEach(function (c, ci) {
     if (!String(c.url || '').replace(/\s+/g, '')) problems.push('Clip ' + (ci + 1) + ' : il manque le lien de la vidéo.');
     (c.questions || []).forEach(function (q, qi) {
@@ -466,13 +534,14 @@ async function dvEdSave() {
     });
   });
   if (problems.length) { alert(problems.slice(0, 4).join('\n')); return; }
-  var X = E.extras || {}; if (X.goal && !X.goal.n) delete X.goal; if (!X.until) delete X.until;
+  var X = E.extras || {}; if (X.goal && !X.goal.n) delete X.goal; if (!X.until) delete X.until; if (!(X.minutes > 0)) delete X.minutes;
   try {
     await ensureCoachSession();
     var r = await fetch(SB_URL + '/rest/v1/devoirs?id=eq.' + E.id, { method: 'PATCH', headers: dvCoachHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ title: title, clips: E.clips, extras: X }) });
     if (!r.ok) throw new Error('x');
     var d = dvAdmById(E.id); if (d) { d.title = title; d.clips = JSON.parse(JSON.stringify(E.clips)); d.extras = JSON.parse(JSON.stringify(X)); }
-    dvAdm.ed = null; dvAdm.msg = '✓ Enregistré. Pense à « Publier » pour que les joueurs le voient.';
+    var memoOk = await dvSaveMemos(E);
+    dvAdm.ed = null; dvAdm.msg = memoOk ? '✓ Enregistré. Pense à « Publier » pour que les joueurs le voient.' : '✓ Replay enregistré, mais les mémos n\'ont pas pu l\'être. Rouvre-le et réessaie.';
   } catch (e) { alert('Enregistrement impossible — réessaie.'); return; }
   dvAdminRender();
 }
