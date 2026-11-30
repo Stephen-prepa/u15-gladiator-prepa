@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z98 (30/11/2026)
+// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z99 (30/11/2026)
 // ===================== REPLAY DÉCLIC (ex « Devoirs vidéo ») =====================
 // Le coach prépare un « Replay » : 1 à 5 clips (liens Drive / Dropbox / lien direct) avec, pour chaque clip, 0 à 3 questions
 // (choix unique, choix multiples, réponse libre). Tous les joueurs U15 (équipes 1 et 2) le voient dans leur espace, regardent
@@ -38,6 +38,25 @@ function dvVideoUrl(raw) {
   }
   if (/(^|\.)dropbox\.com$/.test(u.hostname)) { u.searchParams.delete('dl'); u.searchParams.set('raw', '1'); return { url: u.toString() }; }
   return { url: u.toString() };
+}
+// z99 : vignette d'un clip Drive (image fabriquée par Drive, vidéo partagée « avec le lien ») ; '' si le lien n'est pas Drive
+function dvThumbUrl(raw) {
+  var u; try { u = new URL(String(raw || '').replace(/^\s+|\s+$/g, '')); } catch (e) { return ''; }
+  if (!/(^|\.)drive\.google\.com$|(^|\.)docs\.google\.com$/.test(u.hostname)) return '';
+  var mt = /\/d\/([\w-]+)/.exec(u.pathname), id = mt ? mt[1] : u.searchParams.get('id');
+  return id ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w640' : '';
+}
+// Clip de couverture : le premier ⭐ belle action, sinon le premier clip
+function dvCover(d) {
+  var cl = d.clips || [], i; for (i = 0; i < cl.length; i++) if (cl[i].positive) return cl[i];
+  return cl[0] || null;
+}
+function dvThumbHtml(d) {
+  var c = dvCover(d); if (!c) return '';
+  var src = dvThumbUrl(c.url);
+  return '<div class="dv-thumb"><span class="dv-th-fb">🎬<small>' + dvEsc(c.title || '') + '</small></span>' +
+    (src ? '<img src="' + dvEsc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') +
+    '<span class="dv-th-play">▶</span>' + (c.positive ? '<span class="dv-th-star">⭐</span>' : '') + '</div>';
 }
 function dvFmt(t) { t = isFinite(t) ? Math.max(0, Math.floor(t)) : 0; return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2); }
 // « 1:23 », « 83 », « 1m23 » → 83 (secondes) ; vide ou invalide → null
@@ -123,7 +142,7 @@ function dvRender() {
     var state = fait ? '✔ Fait · revoir' : (nd ? 'Continuer ▶' : '▶ C\'est parti !');
     var bar = nq ? '<div class="dv-bar"><i style="width:' + Math.round(100 * nd / nq) + '%"></i></div>' : '';
     var pos = 0; (d.clips || []).forEach(function (c) { if (c.positive) pos++; });
-    return '<div class="dv-card"><div class="dv-card-t">' + dvEsc(d.title) + '</div><div class="dv-card-s">' + nc + ' clip' + (nc > 1 ? 's' : '') + (nq ? ' · ' + nq + ' question' + (nq > 1 ? 's' : '') : '') + (pos ? ' · ⭐ belle action' : '') + ' ' + dvUntilLabel(d) + '</div>' + bar + dvGoalHtml(d) +
+    return '<div class="dv-card">' + dvThumbHtml(d) + '<div class="dv-card-t">' + dvEsc(d.title) + '</div><div class="dv-card-s">' + nc + ' clip' + (nc > 1 ? 's' : '') + (nq ? ' · ' + nq + ' question' + (nq > 1 ? 's' : '') : '') + (pos ? ' · ⭐ belle action' : '') + ' ' + dvUntilLabel(d) + '</div>' + bar + dvGoalHtml(d) +
       '<button type="button" class="dv-go' + (fait ? ' done' : '') + '" onclick="dvStart(' + i + ')">' + state + '</button></div>';
   }).join('');
 }

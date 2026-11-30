@@ -64,6 +64,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // z99 : vidéos et vignettes des Replay (Google Drive, Dropbox) : jamais de cache, directement le réseau
+  // (une vignette « vide » des premières minutes resterait collée, et les vidéos se lisent par morceaux)
+  if (/(^|\.)(drive\.google\.com|googleapis\.com|googleusercontent\.com|dropbox\.com|dropboxusercontent\.com)$/.test(url.hostname)) {
+    return;
+  }
+
   // HTML / navigation requests: network-first so updates show up immediately,
   // falling back to cache only when offline.
   // Le code de l'appli (fichiers .js et .css du site) suit la même règle que la page : réseau d'abord,
