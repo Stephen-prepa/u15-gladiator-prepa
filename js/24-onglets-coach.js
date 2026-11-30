@@ -13,7 +13,7 @@ const TB_TABS = [
   { id: 'outils', ic: '🧩', name: 'Éq./Match' },
   { id: 'composition', ic: '🎽', name: 'Compos' },
   { id: 'analyse', ic: '🔬', name: 'Analyse' },
-  { id: 'devoirs', ic: '🎬', name: 'Devoirs' },
+  { id: 'devoirs', ic: '🎬', name: 'Replay' },
   { id: 'stats', ic: '📊', name: 'Matchs & Stats' },
   { id: 'programme', ic: '🗓️', name: 'Programme' },
   { id: 'evaluations', ic: '🎯', name: 'Évals' },
