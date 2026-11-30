@@ -1827,3 +1827,22 @@ body.dvx-on .sync-pill{display:none !important;}
 .dvx-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .dvx-btn{white-space:nowrap;}
 @media (max-width:480px){.dvx-btn{padding:11px 11px;font-size:14px;}.dvx-bot{gap:6px;padding:10px 12px;}.dvx-chrono{font-size:24px;min-width:64px;}}
+
+/* z103 — points et niveaux mis en avant */
+.dv-banner{margin:0 0 12px;}
+.dv-bd-n{font-weight:800;font-size:13px;color:var(--gris-clair);}
+.dv-pop{display:inline-block;background:var(--jaune);color:#111;font-weight:900;font-size:30px;border-radius:18px;padding:4px 20px;margin:6px 0 2px;animation:dvpop .6s ease-out;}
+.dv-pop-d{font-size:12px;color:var(--gris-clair);margin-bottom:8px;}
+@keyframes dvpop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.dv-cel{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:20;background:rgba(10,22,40,.94);align-items:center;justify-content:center;padding:20px;text-align:center;}
+.dv-cel-b{max-width:360px;width:100%;}
+.dv-cel-conf{font-size:28px;margin-bottom:8px;animation:dvpop .8s ease-out;}
+.dv-cel-ic{font-size:84px;line-height:1.1;animation:dvpop .8s ease-out;}
+.dv-cel-t{font-size:26px;font-weight:900;color:var(--jaune);margin:6px 0;}
+.dv-cel-s{font-size:18px;color:#fff;margin-bottom:14px;}
+.dv-cel-badge{background:rgba(245,196,0,.16);border:1px solid var(--jaune);border-radius:12px;padding:10px;color:#fff;font-size:15px;margin-bottom:10px;}
+.dvx-cos{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0;}
+.dvx-co{flex:1;min-width:200px;font-size:13px;font-weight:800;color:#9fb0cc;}
+.dvx-co.ok{color:#7be35a;}
+.dvx-g{height:10px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:4px;}
+.dvx-g i{display:block;height:100%;background:#F5C400;transition:width .4s;}.dvx-co.ok .dvx-g i{background:#26890C;}

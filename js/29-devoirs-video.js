@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z102 (30/11/2026)
+// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z103 (30/11/2026)
 // ===================== REPLAY DÉCLIC (ex « Devoirs vidéo ») =====================
 // Le coach prépare un « Replay » : 1 à 5 clips (liens Drive / Dropbox / lien direct) avec, pour chaque clip, 0 à 3 questions
 // (choix unique, choix multiples, réponse libre). Tous les joueurs U15 (équipes 1 et 2) le voient dans leur espace, regardent
@@ -120,6 +120,15 @@ function dvStatsHtml() {
   return '<div class="dv-stats"><div class="dv-st-top"><span class="dv-lvl">' + L[2] + ' ' + L[1] + '</span><span class="dv-pts">' + s.pts + ' pts</span>' + (s.streak ? '<span class="dv-streak">🔥 ' + s.streak + ' sem.</span>' : '') + '</div>' +
     '<div class="dv-bar"><i style="width:' + pc + '%"></i></div><div class="dv-st-nx">' + (s.nxt ? 'Prochain niveau : ' + s.nxt[1] + ' (' + s.nxt[0] + ' pts)' : 'Niveau maximum, bravo !') + '</div>' +
     '<div class="dv-badges">' + s.badges.map(function (b) { return '<span class="dv-badge' + (b.on ? ' on' : '') + '" title="' + dvEsc(b.on ? b.n : b.hint) + '">' + (b.on ? b.ic + ' ' + dvEsc(b.n) : '🔒 ' + dvEsc(b.hint)) + '</span>'; }).join('') + '</div></div>';
+}
+// z103 : bandeau « Mon niveau » (en haut de l'espace joueur) et petit résumé pour la carte Replay
+function dvHasStats() { return !!(appState && appState.playerCode && appState.playerCode !== 'COACHTEST' && dvList.length); }
+function dvLevelLine() { var s = dvStats(), L = DV_LEVELS[s.lvl]; return L[2] + ' ' + L[1] + ' · ' + s.pts + ' pts'; }
+function dvLevelBanner() {
+  if (!dvHasStats()) return '';
+  var s = dvStats(), L = DV_LEVELS[s.lvl], pc = s.nxt ? Math.min(100, Math.round(100 * (s.pts - L[0]) / (s.nxt[0] - L[0]))) : 100, nb = s.badges.filter(function (b) { return b.on; }).length;
+  return '<div class="dv-stats dv-banner" onclick="ejtOpen(\'devoirs\')"><div class="dv-st-top"><span class="dv-lvl">' + L[2] + ' ' + L[1] + '</span><span class="dv-pts">' + s.pts + ' pts</span>' + (s.streak ? '<span class="dv-streak">🔥 ' + s.streak + ' sem.</span>' : '') + '<span class="dv-bd-n">🏅 ' + nb + '/' + s.badges.length + '</span></div>' +
+    '<div class="dv-bar"><i style="width:' + pc + '%"></i></div><div class="dv-st-nx" style="margin-bottom:0">' + (s.nxt ? 'Encore ' + (s.nxt[0] - s.pts) + ' pts pour devenir ' + s.nxt[2] + ' ' + s.nxt[1] : 'Niveau maximum, bravo !') + '</div></div>';
 }
 function dvUntilLabel(d) {
   var u = dvExtras(d).until; if (!u) return '';
@@ -265,7 +274,7 @@ async function dvSave(q, ans) {
   var R = dvRun; if (!R) return;
   var testCoach = !(appState && appState.playerCode) || appState.playerCode === 'COACHTEST', ok = dvIsRight(q, ans);
   ans.ok = ok;   // mémorisé avec la réponse : sert aux points et aux badges
-  var first = !dvMine[R.d.id + '|' + q.id];
+  var first = !dvMine[R.d.id + '|' + q.id], before = dvStats();
   try {
     if (!testCoach) {
       var res = await fetch(SB_URL + '/rest/v1/rpc/joueur_devoir_repondre', { method: 'POST', headers: Object.assign({}, SB_HEADERS, { 'Content-Type': 'application/json' }), body: JSON.stringify({ p_code: appState.playerCode, p_token: dvTok(), p_devoir: R.d.id, p_question: q.id, p_answer: ans }) });
@@ -274,8 +283,16 @@ async function dvSave(q, ans) {
   } catch (e) { dvMsg('Pas de réseau : ta réponse n\'est pas envoyée. Réessaie.'); return; }
   ans.at = new Date().toISOString();
   dvMine[R.d.id + '|' + q.id] = ans; R.edit = false;
-  if (first) R.gain += 10 + (ok === true ? 10 : 0) + (ans.t === 'free' ? 5 : 0);
+  var after = dvStats(); if (R.pts0 == null) R.pts0 = before.pts;
+  R.gain = Math.max(0, after.pts - R.pts0);
+  var parts = [];   // z103 : détail des points gagnés sur cette réponse
+  if (first) { parts.push('+10 réponse'); if (ok === true) parts.push('+10 bonne réponse'); if (ans.t === 'free') parts.push('+5 réponse libre'); if (dvDone(R.d) >= dvQuestions(R.d)) parts.push('+20 Replay terminé !'); }
+  else if (ok === true && after.pts > before.pts) parts.push('+10 bonne réponse');
+  R.last = { d: Math.max(0, after.pts - before.pts), parts: parts };
+  var newB = []; after.badges.forEach(function (b, i) { if (b.on && !before.badges[i].on) newB.push(b); });
+  R.cel = (after.lvl > before.lvl || newB.length) ? { lvl: after.lvl > before.lvl ? after.lvl : -1, badges: newB } : null;
   dvFeedback(q, ans);
+  if (R.cel) dvCelebrate();
   if (q.pauseAt > 0) { var v = document.getElementById('dv-v'); if (v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } }   // la suite du clip repart toute seule
 }
 function dvFeedback(q, a) {
@@ -285,9 +302,20 @@ function dvFeedback(q, a) {
   if (ok === true) h += '<div class="dv-fb ok">' + dvPick1(DV_OK) + '</div>';
   else if (ok === false) h += '<div class="dv-fb ko">' + dvPick1(DV_KO) + ' <b>' + dvEsc(q.correct.map(function (i) { return q.choices[i]; }).join(' · ')) + '</b></div>';
   else h += '<div class="dv-fb neutral">' + dvPick1(a.t === 'free' ? DV_FREE : DV_NEUTRAL) + '</div>';
+  if (dvRun && dvRun.last && dvRun.last.d > 0) h += '<div class="dv-pop">+' + dvRun.last.d + ' pts</div><div class="dv-pop-d">' + dvEsc(dvRun.last.parts.join(' · ')) + '</div>';
   h += '<div class="dv-mine">Ta réponse : ' + lab + '</div><div class="dv-row"><button type="button" class="dv-alt" onclick="dvEdit()">Modifier</button><button type="button" class="dv-next" onclick="dvNext()">Suivant →</button></div>';
   box.innerHTML = h;
 }
+function dvCelebrate() {
+  var R = dvRun, c = R && R.cel, ov = document.getElementById('dv-ov'); if (!c || !ov) return;
+  var h = '<div class="dv-cel-b"><div class="dv-cel-conf">🎉 ✨ 🎊 ✨ 🎉</div>';
+  if (c.lvl >= 0) h += '<div class="dv-cel-ic">' + DV_LEVELS[c.lvl][2] + '</div><div class="dv-cel-t">Niveau supérieur !</div><div class="dv-cel-s">Tu passes <b>' + dvEsc(DV_LEVELS[c.lvl][1]) + '</b></div>';
+  c.badges.forEach(function (b) { h += '<div class="dv-cel-badge">' + b.ic + ' Badge débloqué : <b>' + dvEsc(b.n) + '</b></div>'; });
+  h += '<button type="button" class="dv-next" onclick="dvCelClose()">Super !</button></div>';
+  var el = document.getElementById('dv-cel'); if (!el) { el = document.createElement('div'); el.id = 'dv-cel'; el.className = 'dv-cel'; ov.appendChild(el); }
+  el.innerHTML = h; el.style.display = 'flex'; R.cel = null;
+}
+function dvCelClose() { var el = document.getElementById('dv-cel'); if (el) el.style.display = 'none'; }
 function dvEdit() { dvRun.edit = true; dvQuestionShow(); }
 function dvNext() { dvRun.edit = false; dvRun.s++; dvShow(); }
 async function dvEnd() {

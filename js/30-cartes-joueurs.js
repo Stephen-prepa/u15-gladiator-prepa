@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/30-cartes-joueurs.js — dernière modification : version z98 (30/11/2026)
+// Prépa U15 HBCCS — js/30-cartes-joueurs.js — dernière modification : version z103 (30/11/2026)
 // Espace Joueurs : grille de grosses cartes (même style que l'« Accès rapide » des coachs).
 // Une carte par rubrique visible (ordre, titres et affichage = Réglages › Espace Joueurs › Rubriques).
 // Un clic ouvre UNE seule rubrique ; « ← Retour » ramène à la grille. Les rubriques elles-mêmes ne changent pas.
@@ -53,13 +53,16 @@ function ejtRefresh() {
     var inf = EJT_INFO[m.id] || { ic: '📌', n: '', s: m.desc || '', cls: EJT_CLS[k % 4] };
     k++;
     var t = ejModTitle(m.id), name = (custom && custom[m.id]) ? ejtPlain(t) : (inf.n || ejtPlain(t));
-    var bd = ejtBadge(m.id);
+    var bd = ejtBadge(m.id), sub = inf.s;
+    if (m.id === 'devoirs' && typeof dvHasStats === 'function' && dvHasStats()) { try { sub = dvLevelLine(); } catch (e) {} }   // z103 : niveau et points sur la carte Replay
     return '<button type="button" class="home-tile ' + inf.cls + '" onclick="ejtOpen(\'' + m.id + '\')">' +
       (bd ? '<span class="ht-bd">' + bd + (m.id === 'devoirs' ? ' à faire' : '') + '</span>' : '') +
       '<span class="ht-ic">' + inf.ic + '</span><span><span class="ht-n" style="display:block">' + ejtEsc(name) + '</span>' +
-      (inf.s ? '<span class="ht-s" style="display:block">' + ejtEsc(inf.s) + '</span>' : '') + '</span></button>';
+      (sub ? '<span class="ht-s" style="display:block">' + ejtEsc(sub) + '</span>' : '') + '</span></button>';
   }).join('');
   wrap.style.display = (ejtOpenId || !list.length) ? 'none' : '';
+  var lv = document.getElementById('ej-level');   // z103 : bandeau « Mon niveau » au-dessus de la grille
+  if (lv) { var lh = ''; try { if (!ejtOpenId && typeof dvLevelBanner === 'function' && ejModVisible('devoirs')) lh = dvLevelBanner(); } catch (e) {} lv.innerHTML = lh; lv.style.display = lh ? '' : 'none'; }
   var back = document.getElementById('ej-back');
   if (back) back.style.display = ejtOpenId ? '' : 'none';
 }

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/31-animer-replay.js — dernière modification : version z102 (30/11/2026)
+// Prépa U15 HBCCS — js/31-animer-replay.js — dernière modification : version z103 (30/11/2026)
 // Mode « Animer » d'un Replay : la séance vidéo collective (≈ 20 min), projetée sur un écran.
 // Pas à pas : clip (lecteur) → question (résultats des joueurs en barres, réponses libres SANS noms) → clip suivant…
 // - Anonyme en permanence (aucun nom, aucune liste de joueurs manquants).
@@ -91,6 +91,11 @@ function dvxRender() {
   // barre du haut : progression par clip + chrono
   document.getElementById('dvx-top').innerHTML = '<div class="dvx-prog">' + d.clips.map(function (c, ci) { return '<span class="' + (ci < cur ? 'd' : (ci === cur ? 'c' : '')) + '"></span>'; }).join('') + '</div>' +
     '<div class="dvx-row"><b class="dvx-title">' + dvEsc(d.title) + '</b><span class="dvx-grow"></span><button type="button" class="dvx-btn sm" onclick="dvxChrono()">' + (dvx.run ? '⏸' : '▶ Chrono') + '</button><span id="dvx-chrono" class="dvx-chrono">' + dvxFmt(dvx.total - dvxElapsed()) + '</span><button type="button" class="dvx-btn sm" onclick="dvxClose()" title="Fermer">✕</button></div>';
+  // bandeau collectif (z103) : combien de joueurs ont tout fini + objectif du groupe — jamais de noms
+  var nbP = dvAdm.players.length, fin = dvFinis(d), g = (d.extras && d.extras.goal) ? d.extras.goal : null, co = '';
+  if (nbP) co += '<div class="dvx-co"><span>👥 ' + fin + '/' + nbP + ' ont tout fini</span><div class="dvx-g"><i style="width:' + Math.min(100, Math.round(100 * fin / nbP)) + '%"></i></div></div>';
+  if (g && g.n) { var ok = fin >= g.n; co += '<div class="dvx-co' + (ok ? ' ok' : '') + '"><span>' + (ok ? '✅' : '🎯') + ' Objectif ' + g.n + (g.text ? ' → ' + dvEsc(g.text) : '') + '</span><div class="dvx-g"><i style="width:' + Math.min(100, Math.round(100 * fin / g.n)) + '%"></i></div></div>'; }
+  document.getElementById('dvx-top').innerHTML += (co ? '<div class="dvx-cos">' + co + '</div>' : '');
   // zone centrale : un clip n'est redessiné que si l'étape change (afficher le mémo ne doit pas relancer la vidéo)
   var key = dvx.i + '|' + (st.k === 'clip' ? '' : dvx.reveal + '|' + dvx.ver);
   if (key !== dvx.mainKey) {
