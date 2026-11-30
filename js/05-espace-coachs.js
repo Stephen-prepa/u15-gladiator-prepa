@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z94 (26/11/2026)
+// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z96 (30/11/2026)
 // ===================== ESPACE COACHS (Supabase Auth) =====================
 const COACH_SPACE_ACTIVATION = new Date('2026-08-17T00:00:00');
 const COACH_LOGINS = [
@@ -362,6 +362,7 @@ function enterClubSpace() {
   if (typeof ejApplyLayout === 'function') ejApplyLayout();
   if (typeof ejcLoad === 'function') ejcLoad();
   if (typeof qjLoad === 'function') qjLoad();
+  if (typeof dvLoad === 'function') dvLoad();
   clubStatsLoad();
   clubProgrammeLoad();
 }
@@ -583,7 +584,7 @@ function coachSubtabSwitch(name) {
   if (typeof tbApply === 'function') { tbApply(); if (typeof tbPull === 'function') tbPull(); }
   if (name === 'evaluations' && coachIsRestricted()) name = 'presence';
   if (name === 'analyse' && !(typeof anCanSee === 'function' && anCanSee())) name = 'dashboard';
-  const boxes = { dashboard: 'cs-box-dashboard', presence: 'cs-box-presence', stats: 'cs-box-stats', programme: 'cs-box-programme', seance: 'cs-box-seance', schemas: 'cs-box-schemas', composition: 'cs-box-composition', analyse: 'cs-box-analyse', outils: 'cs-box-outils', evaluations: 'cs-box-evaluations', reglages: 'cs-box-reglages' };
+  const boxes = { dashboard: 'cs-box-dashboard', presence: 'cs-box-presence', stats: 'cs-box-stats', programme: 'cs-box-programme', seance: 'cs-box-seance', schemas: 'cs-box-schemas', composition: 'cs-box-composition', analyse: 'cs-box-analyse', devoirs: 'cs-box-devoirs', outils: 'cs-box-outils', evaluations: 'cs-box-evaluations', reglages: 'cs-box-reglages' };
   Object.keys(boxes).forEach(key => {
     document.getElementById(boxes[key]).classList.toggle('cs-hide', key !== name);
     const btn = document.getElementById('cs-subtab-' + key);
@@ -597,7 +598,8 @@ function coachSubtabSwitch(name) {
   if (name === 'dashboard') dashboardLoad();
   if (name === 'outils') { outilsInit(); outilsPaneInit(); }
   if (name === 'evaluations') evaluationsInit();
-  if (name === 'reglages') { loadAppSettings(); try { dispRenderUi(); pwUiInit(); } catch (e) {} try { crCfgRenderUi(); crCfgPull(); } catch (e) {} try { sfEnter(); } catch (e) {} }
+  if (name === 'devoirs') { try { dvAdminEnter(); } catch (e) {} }
+  if (name === 'reglages') { loadAppSettings(); try { dispRenderUi(); pwUiInit(); } catch (e) {} try { crCfgRenderUi(); crCfgPull(); } catch (e) {} try { sfEnter(); } catch (e) {} try { dvKeyRender(); } catch (e) {} }
   if (name === 'stats' && typeof msInit === 'function') msInit();
   if (name === 'presence' && typeof presViewInit === 'function') presViewInit();
   if (name === 'seance') seancePaneInit();

@@ -209,6 +209,10 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
       <h3 id="ej-mod-questions-title" style="font-size:14px;font-weight:800;color:var(--blanc);margin-bottom:10px;">❓ Questions / réponses</h3>
       <div id="ej-c-questions"><div style="text-align:center;padding:14px;color:var(--gris-texte);font-size:12px;">Chargement...</div></div>
     </div>
+    <div class="club-box" id="ej-mod-devoirs" style="background:var(--gris-fonce);border-radius:10px;padding:16px;">
+      <h3 id="ej-mod-devoirs-title" style="font-size:14px;font-weight:800;color:var(--blanc);margin-bottom:10px;">🎬 Devoirs vidéo</h3>
+      <div id="ej-c-devoirs"><div style="text-align:center;padding:14px;color:var(--gris-texte);font-size:12px;">Chargement...</div></div>
+    </div>
     </div>
     <div id="ej-empty" style="display:none;text-align:center;padding:30px 10px;color:var(--gris-texte);font-size:13px;">Rien à afficher pour le moment.</div>
   </div>
@@ -877,6 +881,9 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
         <button type="button" class="cs-tab" id="cs-subtab-analyse" style="display:none;" onclick="coachSubtabSwitch('analyse')">
           <span class="cs-tab-icon">🔬</span><span class="cs-tab-label">Analyse</span>
         </button>
+        <button type="button" class="cs-tab" id="cs-subtab-devoirs" onclick="coachSubtabSwitch('devoirs')">
+          <span class="cs-tab-icon">🎬</span><span class="cs-tab-label">Devoirs</span>
+        </button>
       </div>
       <div class="coachs2-subtabs coachs2-subtabs-bottom">
         <button type="button" class="cs-tab" id="cs-subtab-stats" onclick="coachSubtabSwitch('stats')">
@@ -1041,6 +1048,12 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
         <h3 style="font-size:14px;font-weight:800;color:var(--blanc);margin-bottom:2px;">🔬 Analyse</h3>
         <div style="font-size:12px;color:var(--gris-texte);margin-bottom:14px;">Qui vais-je affronter ? Choisis l'équipe 1 ou 2, puis un adversaire.</div>
         <div id="an-body"></div>
+      </div>
+
+      <div class="cs-box cs-hide" id="cs-box-devoirs" style="background:var(--gris-fonce);border-radius:10px;padding:14px;margin-top:16px;">
+        <h3 style="font-size:14px;font-weight:800;color:var(--blanc);margin-bottom:2px;">🎬 Devoirs vidéo</h3>
+        <div style="font-size:12px;color:var(--gris-texte);margin-bottom:14px;">Des clips + 2-3 questions à faire avant la séance vidéo. Visible par tous les joueurs U15 (équipes 1 et 2) ; seuls les coachs lisent les réponses.</div>
+        <div id="dva-body"></div>
       </div>
 
       <div class="cs-box" id="cs-box-composition" style="background:var(--gris-fonce);border-radius:10px;padding:14px;margin-top:16px;">
@@ -1213,7 +1226,11 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
         </div>
         <div class="rg-col">
 
-<details class="rg-cat" id="sf-box" data-rg="sf">
+<details class="rg-cat" id="dvk-box" data-rg="dvk">
+          <summary><span class="rg-ttl">🎬 Devoirs vidéo<small>Clé Google pour lire les clips Drive</small></span></summary>
+          <div class="rg-body"><div id="dvk-ui"></div></div></details>
+
+        <details class="rg-cat" id="sf-box" data-rg="sf">
           <summary><span class="rg-ttl">🧾 Champs de la fiche séance<small>Afficher, masquer, ajouter des champs</small></span></summary>
           <div class="rg-body">
           <div style="font-size:11px;color:var(--gris-texte);margin-bottom:10px;">Choisis les champs qui apparaissent dans « Informations générales » d'une séance. Valable pour les 4 coachs. Rien n'est jamais effacé.</div>
@@ -1414,6 +1431,7 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
 <script src="js/26-activite-coachs.js"></script>
 <script src="js/27-criteres-evals.js"></script>
 <script src="js/28-champs-seance.js"></script>
+<script src="js/29-devoirs-video.js"></script>
 <script src="js/19-init.js"></script>
 </body>
 </html>

@@ -36,7 +36,8 @@ const APP_SHELL = [
   './js/25-analyse.js',
   './js/26-activite-coachs.js',
   './js/27-criteres-evals.js',
-  './js/28-champs-seance.js'
+  './js/28-champs-seance.js',
+  './js/29-devoirs-video.js'
 ];
 
 self.addEventListener('install', (event) => {
