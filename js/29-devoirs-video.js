@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z101 (30/11/2026)
+// Prépa U15 HBCCS — js/29-devoirs-video.js — dernière modification : version z102 (30/11/2026)
 // ===================== REPLAY DÉCLIC (ex « Devoirs vidéo ») =====================
 // Le coach prépare un « Replay » : 1 à 5 clips (liens Drive / Dropbox / lien direct) avec, pour chaque clip, 0 à 3 questions
 // (choix unique, choix multiples, réponse libre). Tous les joueurs U15 (équipes 1 et 2) le voient dans leur espace, regardent
@@ -359,7 +359,7 @@ function dvAdminRender() {
     var codes = {}; dvAdm.ans.forEach(function (a) { if (a.devoir_id === d.id) codes[a.player_code] = 1; });
     var nb = Object.keys(codes).length, g = dvExtras(d).goal, fin = dvFinis(d);
     h += '<div class="dva-card"><div class="dva-t">' + dvEsc(d.title) + ' <small>' + (d.visible ? '🟢 Publié' : '⚪ Brouillon') + '</small></div><div class="dva-s">' + (d.clips || []).length + ' clip(s) · ' + dvQuestions(d) + ' question(s) · ' + nb + '/' + dvAdm.players.length + ' joueur(s) ont répondu · ' + fin + ' ont tout fini' + (g && g.n ? ' · 🎯 objectif ' + fin + '/' + g.n + (fin >= g.n ? ' ✅ atteint' : '') : '') + '</div>' +
-      '<div class="dva-row"><button type="button" class="dva-btn" onclick="dvEdit0(\'' + d.id + '\')">✏️ Modifier</button><button type="button" class="dva-btn" onclick="dvResults(\'' + d.id + '\')">📊 Réponses</button><button type="button" class="dva-btn" onclick="dvPublish(\'' + d.id + '\',' + (d.visible ? 'false' : 'true') + ')">' + (d.visible ? 'Retirer' : '🟢 Publier') + '</button><button type="button" class="dva-btn" onclick="dvDel(\'' + d.id + '\')">🗑</button></div></div>';
+      '<div class="dva-row">' + ((d.clips || []).length ? '<button type="button" class="dva-btn main" onclick="dvxOpen(\'' + d.id + '\')">🎤 Animer</button>' : '') + '<button type="button" class="dva-btn" onclick="dvEdit0(\'' + d.id + '\')">✏️ Modifier</button><button type="button" class="dva-btn" onclick="dvResults(\'' + d.id + '\')">📊 Réponses</button><button type="button" class="dva-btn" onclick="dvPublish(\'' + d.id + '\',' + (d.visible ? 'false' : 'true') + ')">' + (d.visible ? 'Retirer' : '🟢 Publier') + '</button><button type="button" class="dva-btn" onclick="dvDel(\'' + d.id + '\')">🗑</button></div></div>';
   });
   el.innerHTML = h;
 }
