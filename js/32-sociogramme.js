@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/32-sociogramme.js — dernière modification : version z106 (02/12/2026)
+// Prépa U15 HBCCS — js/32-sociogramme.js — dernière modification : version z109 (02/12/2026)
 // ===================== SOCIOGRAMME (onglet réservé au compte Stephen) =====================
 // Les joueurs répondent un par un sur la tablette (mode « passation » verrouillé) ; seul Stephen lit les résultats.
 // Tout passe par des fonctions serveur socio_* (jamais de lecture directe des réponses). Écrit pour les navigateurs anciens (pas de ?. ni ??).
@@ -14,8 +14,7 @@ var SG_Q = [null,
   { t: 'Qui met la bonne ambiance dans l’équipe ?', h: 'Choisis 2 coéquipiers.', max: 2, min: 2 },
   { t: 'Qui serait un bon capitaine ?', h: 'Choisis 1 ou 2 coéquipiers.', max: 2, min: 1 },
   { t: 'Avec qui aimerais-tu mieux t’entendre ?', h: 'Facultatif : choisis 1 coéquipier, ou passe cette question.', max: 1, min: 0 },
-  { t: 'Cette saison, j’aimerais que dans l’équipe…', h: 'Écris une phrase avec tes mots.', text: true, req: true },
-  { t: 'Quelque chose à ajouter ?', h: 'Facultatif.', text: true }
+  { t: 'Cette saison, j’aimerais que dans l’équipe…', h: 'Écris une phrase avec tes mots.', text: true, req: true }
 ];
 
 // ---------- Accès : compte Stephen uniquement (la base le refuse aux autres de toute façon) ----------
@@ -203,13 +202,13 @@ function sgPTxt(v) { sgP.ans[sgP.qi] = v; var b = document.getElementById('sg-ne
 function sgPPrev() { if (sgP.qi > 1) { sgP.qi--; sgPRender(); } }
 function sgPForward() {
   if (!sgPOk()) return;
-  if (sgP.qi < 9) { sgP.qi++; sgPRender(); return; }
+  if (sgP.qi < 8) { sgP.qi++; sgPRender(); return; }
   sgPSubmit();
 }
 async function sgPSubmit() {
   if (sgP.busy) return; sgP.busy = true; sgP.err = ''; sgPRender();
   var rep = [], q;
-  for (q = 1; q <= 9; q++) { if (SG_Q[q].text) rep.push({ q: q, txt: String(sgP.ans[q] || '') }); else rep.push({ q: q, to: sgP.ans[q] || [] }); }
+  for (q = 1; q <= 8; q++) { if (SG_Q[q].text) rep.push({ q: q, txt: String(sgP.ans[q] || '') }); else rep.push({ q: q, to: sgP.ans[q] || [] }); }
   var me = sgP.me;
   try { await sgRpc('socio_enregistrer', { p_session: sgP.sid, p_player: me.id, p_reponses: rep }); }
   catch (e) {
@@ -240,8 +239,8 @@ function sgPQHtml() {
       return '<button type="button" class="sg-opt' + (i >= 0 ? ' on' : '') + '" onclick="sgPPick(\'' + id + '\')">' + (i >= 0 ? '<span class="sg-rk">' + (c.rank ? (i + 1) : '✓') + '</span>' : '') + sgEsc(sgPName(id)) + '</button>';
     }).join('') + '</div>';
   }
-  var last = q === 9;
-  return '<div class="sg-pq"><div class="sg-prog">Question ' + q + ' sur 9 · ' + sgEsc(sgP.me.name) + '</div><div class="sg-qt">' + sgEsc(c.t) + '</div><div class="sg-qh">' + sgEsc(c.h) + '</div>' + body
+  var last = q === 8;
+  return '<div class="sg-pq"><div class="sg-prog">Question ' + q + ' sur 8 · ' + sgEsc(sgP.me.name) + '</div><div class="sg-qt">' + sgEsc(c.t) + '</div><div class="sg-qh">' + sgEsc(c.h) + '</div>' + body
     + (sgP.err ? '<div class="sg-err">' + sgEsc(sgP.err) + '</div>' : '')
     + '<div class="sg-pnav"><button type="button" class="sg-btn" onclick="sgPPrev()" ' + (q === 1 ? 'disabled' : '') + '>← Précédent</button>'
     + '<button type="button" class="sg-go sm" id="sg-next" onclick="sgPForward()" ' + ((sgPOk() && !sgP.busy) ? '' : 'disabled') + '>' + (sgP.busy ? 'Envoi…' : (last ? (sgP.err ? 'Réessayer' : 'Terminer') : (q === 7 && !(a && a.length) ? 'Passer →' : 'Suivant →'))) + '</button></div></div>';
@@ -366,11 +365,11 @@ function sgResHtml() {
   var free = '';
   if (sgS.notes) {
     var nmById = function (id) { var o = ''; R.participants.forEach(function (p) { if (p.id === id) o = p.name; }); return sgEsc(o); };
-    var q7 = R.reponses.filter(function (r) { return r.q === 7; }), q8 = R.reponses.filter(function (r) { return r.q === 8; }), q9 = R.reponses.filter(function (r) { return r.q === 9; });
+    var q7 = R.reponses.filter(function (r) { return r.q === 7; }), q8 = R.reponses.filter(function (r) { return r.q === 8; });
     free = '<div class="sg-card"><h4>Mieux s’entendre (question 7)</h4><ul class="sg-l">' + (q7.map(function (r) { return '<li><b>' + nmById(r.f) + '</b> <span>aimerait mieux s’entendre avec ' + nmById(r.t) + '</span></li>'; }).join('') || '<li>Aucune réponse.</li>') + '</ul></div>'
       + '<div class="sg-card"><h4>« Cette saison, j’aimerais que dans l’équipe… » (question 8)</h4><ul class="sg-l">' + (q8.map(function (r) { return '<li><b>' + nmById(r.f) + '</b> <span>' + sgEsc(r.x) + '</span></li>'; }).join('') || '<li>Aucune réponse.</li>') + '</ul></div>'
-      + '<div class="sg-card"><h4>Autres remarques (question 9)</h4><ul class="sg-l">' + (q9.map(function (r) { return '<li><b>' + nmById(r.f) + '</b> <span>' + sgEsc(r.x) + '</span></li>'; }).join('') || '<li>Aucune.</li>') + '</ul></div>';
-  } else free = '<button type="button" class="sg-btn" onclick="sgS.notes=true;sgRender()">👁 Afficher les réponses libres et souhaits (Q7 à Q9)</button>';
+      ;
+  } else free = '<button type="button" class="sg-btn" onclick="sgS.notes=true;sgRender()">👁 Afficher les réponses libres et souhaits (Q7 et Q8)</button>';
   return '<div class="sg-top"><button type="button" class="sg-btn" onclick="sgEnter()">← Sessions</button><button type="button" class="sg-btn" onclick="sgExportImg()">📷 Image du réseau</button><button type="button" class="sg-btn" onclick="sgPrint()">🖨 PDF / imprimer</button></div>'
     + '<div id="sg-print-src"><h3 class="sg-h">' + sgEsc(R.session.title) + '</h3><div class="sg-note sm">' + m.done + ' / ' + m.n + ' joueurs ont répondu · ' + (R.session.status === 'en_cours' ? 'session en cours' : 'session terminée') + '</div>'
     + '<div class="sg-warn">⚠ Ce sont des <b>affinités perçues</b> par les joueurs, pas un leadership réel ni un jugement sur eux. À utiliser pour constituer des groupes et accompagner, jamais pour étiqueter un joueur.</div>'
