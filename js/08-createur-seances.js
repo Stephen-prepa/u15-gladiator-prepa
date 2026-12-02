@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z105 (02/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z108 (02/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -581,7 +581,12 @@ function crRenderEditor(p) {
 function crUpdateTotals() {
   const t = crFmtDur(crTotal(crCur));
   document.querySelectorAll('#cr-edit-view .cr-total').forEach(e => { e.textContent = t; });
-  crCur.blocks.forEach((b, bi) => { const e = document.getElementById('cr-bd-' + bi); if (e) e.textContent = crFmtDur(crBlockMin(b)); });
+  crCur.blocks.forEach((b, bi) => {
+    const e = document.getElementById('cr-bd-' + bi); if (e) e.textContent = crFmtDur(crBlockMin(b));
+    const f = document.getElementById('cr-bi-' + bi), i = document.getElementById('cr-min-' + bi);
+    if (f && (b.exercises || []).length) { const lk = (parseInt(b.prevu, 10) || 0) > 0 ? ' <button type="button" class="cr-blink" onclick="crBlockReset(' + bi + ')">↺ revenir à la somme des exercices</button>' : ''; f.innerHTML = crBlockInfo(b) + lk; }
+    if (i && (b.exercises || []).length && document.activeElement !== i) i.value = crBlockMin(b);
+  });
   const m = document.getElementById('cr-mat-agg');
   if (m) { const tx = crEquipText(crEquipAgg(crCur)); m.textContent = tx || 'Aucun matériel renseigné pour l\u2019instant.'; m.style.color = tx ? 'var(--blanc)' : 'var(--gris-texte)'; }
 }
@@ -614,11 +619,20 @@ function crAddMat() {
   crTouch();
   const sy = window.scrollY; crRenderEditor(crCur); window.scrollTo(0, sy);
 }
+// z108 : « durée prévue » du bloc, réglée par le coach, mémorisée à part (b.prevu) : elle n'est plus écrasée par la somme des exercices
+function crBlockSum(b) { return (b.exercises || []).reduce((s, x) => s + (parseInt(x.minutes, 10) || 0), 0); }
+function crBlockInfo(b) {
+  const pv = parseInt(b.prevu, 10) || 0; if (!(b.exercises || []).length || pv <= 0) return '';
+  const sm = crBlockSum(b), d = pv - sm;
+  return d >= 0 ? 'Exercices : ' + sm + ' min · il reste ' + d + ' min à remplir' : '<b class="over">Exercices : ' + sm + ' min · dépasse de ' + (-d) + ' min</b>';
+}
 function crBlockMin(b) {
-  const ex = b.exercises || [];
+  const ex = b.exercises || [], pv = parseInt(b.prevu, 10) || 0;
+  if (ex.length && pv > 0) return pv;
   return ex.length ? ex.reduce((s, x) => s + (parseInt(x.minutes, 10) || 0), 0) : (parseInt(b.minutes, 10) || 0);
 }
 function crTotal(p) { return (p.blocks || []).reduce((s, b) => s + crBlockMin(b), 0); }
+function crBlockAdopt(b) { if (!(b.exercises || []).length && b.set && (parseInt(b.minutes, 10) || 0) > 0 && !(parseInt(b.prevu, 10) > 0)) b.prevu = parseInt(b.minutes, 10); } // le temps réglé sur un bloc vide devient sa durée prévue dès qu'on y ajoute un exercice
 function crSyncBlockMinutes(p) { (p.blocks || []).forEach(b => { if ((b.exercises || []).length) b.minutes = crBlockMin(b); }); }
 function crThumb(x) {
   const kd = crKind(x), n0 = x.schemaLib && x.schemaLib.drawings ? x.schemaLib.drawings.length : 0;
@@ -656,7 +670,7 @@ function crRenderBlocks() {
   let num = 0;
   el.innerHTML = p.blocks.map((b, bi) => {
     const nEx = (b.exercises || []).length;
-    const dur = nEx ? `<span class="cr-bdur" id="cr-bd-${bi}">${crFmtDur(crBlockMin(b))}</span>`
+    const dur = nEx ? `<div class="cr-step"><button type="button" onclick="crStep(${bi},-5)" aria-label="5 minutes de moins">−</button><input type="number" inputmode="numeric" min="0" id="cr-min-${bi}" value="${crBlockMin(b)}" oninput="crBlockField(${bi},'minutes',this.value)" aria-label="Durée prévue du bloc"><span style="font-size:12px;color:var(--gris-texte);">min</span><button type="button" onclick="crStep(${bi},5)" aria-label="5 minutes de plus">+</button></div>`
       : `<div class="cr-step"><button type="button" onclick="crStep(${bi},-5)">−</button><input type="number" inputmode="numeric" min="0" id="cr-min-${bi}" value="${parseInt(b.minutes, 10) || 0}" oninput="crBlockField(${bi},'minutes',this.value)"><span style="font-size:12px;color:var(--gris-texte);">min</span><button type="button" onclick="crStep(${bi},5)">+</button></div>`;
     const exs = (b.exercises || []).map((x, ei) => {
       num++;
@@ -676,6 +690,7 @@ function crRenderBlocks() {
         <input class="cr-block-name" value="${crEsc(b.name)}" placeholder="Nom du bloc" oninput="crBlockField(${bi},'name',this.value)">
         ${dur}
       </div>
+      <div class="cr-binfo" id="cr-bi-${bi}">${crBlockInfo(b)}${(parseInt(b.prevu, 10) || 0) > 0 && nEx ? ' <button type="button" class="cr-blink" onclick="crBlockReset(' + bi + ')">↺ revenir à la somme des exercices</button>' : ''}</div>
       <input class="cr-block-obj" value="${crEsc(b.objective || '')}" placeholder="🎯 Objectif du bloc (une ligne)" oninput="crBlockField(${bi},'objective',this.value)">
       <div class="cr-actions">
         <button type="button" ${bi === 0 ? 'disabled' : ''} onclick="crMoveBlock(${bi},-1)">↑</button>
@@ -690,15 +705,16 @@ function crRenderBlocks() {
   crUpdateTotals();
 }
 function crFlatIdx(bi, ei) { return crExFlat().findIndex(a => a[0] === bi && a[1] === ei); }
+function crBlockReset(bi) { crCur.blocks[bi].prevu = 0; crTouch(); crRenderBlocks(); }
 function crBlockField(bi, k, v) {
-  if (k === 'minutes') { crCur.blocks[bi].minutes = Math.max(0, parseInt(v, 10) || 0); crUpdateTotals(); }
+  if (k === 'minutes') { const b = crCur.blocks[bi], n = Math.max(0, parseInt(v, 10) || 0); if ((b.exercises || []).length) b.prevu = n; else { b.minutes = n; b.set = true; } crUpdateTotals(); }
   else crCur.blocks[bi][k] = v;
   crTouch();
 }
 function crStep(bi, d) {
   const b = crCur.blocks[bi];
-  b.minutes = Math.max(0, (parseInt(b.minutes, 10) || 0) + d);
-  document.getElementById('cr-min-' + bi).value = b.minutes;
+  if ((b.exercises || []).length) { b.prevu = Math.max(0, crBlockMin(b) + d); document.getElementById('cr-min-' + bi).value = crBlockMin(b); }
+  else { b.minutes = Math.max(0, (parseInt(b.minutes, 10) || 0) + d); b.set = true; document.getElementById('cr-min-' + bi).value = b.minutes; }
   crUpdateTotals(); crTouch();
 }
 function crAddBlock() { crCur.blocks.push({ id: crUid(), name: 'Nouveau bloc', minutes: 10, exercises: [] }); crTouch(); crRenderBlocks(); }
@@ -744,7 +760,7 @@ function crDelBlock(bi) {
 }
 function crAddEx(bi) {
   const x = crNormEx({ name: 'Nouvel exercice', minutes: 10 });
-  crCur.blocks[bi].exercises.push(x);
+  crBlockAdopt(crCur.blocks[bi]); crCur.blocks[bi].exercises.push(x);
   crTouch();
   crOpenEx(bi, crCur.blocks[bi].exercises.length - 1, true);
 }

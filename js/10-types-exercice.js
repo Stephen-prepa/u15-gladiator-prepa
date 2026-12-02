@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z105 (02/12/2026)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z108 (02/12/2026)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -64,7 +64,7 @@ function crAddExKind(bi, kind) {
   crKindPickClose(); if (!CR_KINDS[kind]) kind = 'schema';
   const x = crNormEx({ name: CR_KIND_NAMES[kind], minutes: 10 });
   if (kind !== 'schema') crKindApply(x, kind);
-  crCur.blocks[bi].exercises.push(x);
+  crBlockAdopt(crCur.blocks[bi]); crCur.blocks[bi].exercises.push(x);
   crTouch();
   crOpenEx(bi, crCur.blocks[bi].exercises.length - 1, true);
 }
