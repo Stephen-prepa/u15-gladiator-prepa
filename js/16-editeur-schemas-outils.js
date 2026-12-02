@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z104 (02/12/2026)
+// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z107 (02/12/2026)
 // ----- Outils (barre du bas) -----
 // Barre d'outils à plat sur 2 lignes (le plus utile en premier, à gauche). Ce qui ne tient pas dans 2 lignes passe sous « Plus ».
 const SCH_TOOL_ORDER = ['PLAYER', 'DEFENDER', '@def', 'BALL', 'DISC', '@slalom', 'MOVE', 'PASS', 'PASS2', 'SHOT', 'select', 'multi', 'RUN', 'GOALKEEPER', 'SCREEN', 'CONE', 'POLE', 'HOOP', 'HURDLE', 'LADDER', 'POPUP_GOAL', 'ZONE_RECT', 'TEXT', 'ZONE_CIRCLE', 'BALLOON', 'BALL_BOX', 'DUMMY', 'MAT', 'BENCH', 'BOX', 'RECT', '@att', 'pan', 'PEN', 'ERASER'];
@@ -63,34 +63,49 @@ function schPalMove(e) {
   const P = schPal; if (!P || e.pointerId !== P.pid) return;
   const dx = e.clientX - P.x0, dy = e.clientY - P.y0, dist = Math.hypot(dx, dy);
   if (!P.on) {
-    if (dist < (P.ty === 'mouse' ? 6 : 12)) return;
+    if (dist < (P.ty === 'mouse' ? 4 : 8)) return;   // z107 : le glisser démarre dès les premiers pixels
     const side = !!(window.matchMedia && window.matchMedia('(min-width:1100px) and (min-height:560px)').matches); // palette à gauche (défile en hauteur) ou en bas
-    const across = P.ty === 'mouse' || P.long || (side ? Math.abs(dx) > Math.abs(dy) : Math.abs(dy) > Math.abs(dx)); // geste perpendiculaire au défilement = glisser
+    // z107 : seul un geste nettement DANS le sens du défilement de la palette est un défilement ; une diagonale (cas le plus fréquent du doigt vers le terrain) est toujours un glisser
+    const along = side ? Math.abs(dy) : Math.abs(dx), perp = side ? Math.abs(dx) : Math.abs(dy), across = P.ty === 'mouse' || P.long || along < perp * 1.8;
     if (!across) { schPalStop(true); return; } // c'est un défilement de la palette : on laisse faire
     P.on = true; clearTimeout(P.timer);
     const g = document.createElement('div'); g.className = 'sche-ghost';
     const ic = P.btn && P.btn.querySelector('svg, .sche-ic'); g.innerHTML = ic ? ic.outerHTML : '●';
-    document.body.appendChild(g); P.ghost = g;
+    document.documentElement.appendChild(g); P.ghost = g;   // z107 : ajouté à <html> (pas à <body>) : le zoom CSS du body (1,18 sur ordinateur / iPad) décalait le fantôme du doigt
     try { if (P.btn && P.btn.setPointerCapture) P.btn.setPointerCapture(P.pid); } catch (x) {}
+    document.documentElement.classList.add('sche-dragging');
   }
-  P.ghost.style.left = e.clientX + 'px'; P.ghost.style.top = e.clientY + 'px';
-  const r = schEd && schEd.stage ? schEd.stage.getBoundingClientRect() : null;
-  P.ghost.classList.toggle('out', !(r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom));
+  P.last = e; if (!P.raf) P.raf = requestAnimationFrame(schPalFrame);
+}
+// z107 : le fantôme se cale sur le point EXACT où l'élément sera posé (grille de 0,25 m) : ce qu'on voit est ce qu'on obtient
+function schPalLand(e) {
+  const S = schEd; if (!S || !S.stage) return null;
+  const r = S.stage.getBoundingClientRect();
+  if (!(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)) return null;
+  const q = schEdClampPt(schEdPt(e)), x = schSnap(q.x, 0.25), y = schSnap(q.y, 0.25), m = schEdMap(S.vb);
+  return { x, y, cx: m.r.left + m.ox + (x - S.vb.x) * m.s, cy: m.r.top + m.oy + (y - S.vb.y) * m.s };
+}
+function schPalFrame() {
+  const P = schPal; if (!P) return; P.raf = 0;
+  if (!P.on || !P.ghost || !P.last) return;
+  const e = P.last, L = schPalLand(e), x = L ? L.cx : e.clientX, y = L ? L.cy : e.clientY;
+  P.ghost.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+  P.ghost.classList.toggle('out', !L);
 }
 function schPalUp(e) {
   const P = schPal; if (!P || e.pointerId !== P.pid) return;
   const was = P.on, id = P.id; schPalStop(true);
   if (!was || !schEd) return; // simple toucher : le onclick de la palette s'en occupe
   window.schPalNoClick = performance.now();
-  const r = schEd.stage.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return; // lâché hors du terrain : rien n'est posé
-  schEdTool(id);
+  if (!schPalLand(e)) return; // lâché hors du terrain : rien n'est posé
   schEdPlace(id, schEdPt(e));
+  // z107 : un glisser-déposer pose UN élément, puis on revient à « Sélection » avec l'élément posé sélectionné (plus de pose en rafale au toucher suivant)
+  if (id !== 'TEXT' && schEd.tool !== 'select') { schEd.tool = 'select'; schEd.group = 'tools'; schEdTools(); schEdPanel(); schEdDraw(); }
 }
 function schPalCancel(e) { if (schPal && e.pointerId === schPal.pid) schPalStop(true); }
 function schPalStop(clean) {
   if (!schPal) return;
-  clearTimeout(schPal.timer); if (schPal.ghost && schPal.ghost.parentNode) schPal.ghost.parentNode.removeChild(schPal.ghost);
+  clearTimeout(schPal.timer); if (schPal.raf) cancelAnimationFrame(schPal.raf); document.documentElement.classList.remove('sche-dragging'); if (schPal.ghost && schPal.ghost.parentNode) schPal.ghost.parentNode.removeChild(schPal.ghost);
   window.removeEventListener('pointermove', schPalMove); window.removeEventListener('pointerup', schPalUp); window.removeEventListener('pointercancel', schPalCancel); window.removeEventListener('touchmove', schPalTouch);
   schPal = null;
 }

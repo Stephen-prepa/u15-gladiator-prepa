@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z106 (02/12/2026) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z107 (02/12/2026) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -1552,7 +1552,7 @@ html .cr-fiche-page[data-sc="vert"]{--sc:#1e8a4c;--sc2:#6bb88e;} html .cr-fiche-
 /* ---- z55 : glisser-déposer depuis la palette de schémas ---- */
 .sche .sche-tool.pal{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 @media (min-width:1100px) and (min-height:560px){.sche .sche-tool.pal{touch-action:pan-y;}}
-.sche-ghost{position:fixed;z-index:100000;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;opacity:.85;border-radius:12px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid var(--jaune);}
+.sche-ghost{position:fixed;left:0;top:0;will-change:transform;z-index:100000;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;opacity:.85;border-radius:12px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid var(--jaune);}
 .sche-ghost svg{width:34px;height:34px;}
 .sche-ghost.out{opacity:.45;border-color:#999;}
 
@@ -1958,3 +1958,8 @@ body.sg-lock{overflow:hidden;}
   body.sg-printing #sg-print .sg-chips{display:none;}
 }
 #sg-svg{max-width:760px;margin:0 auto;}
+
+/* z107 : glisser-déposer depuis la palette : repère du point d'arrivée, pas de sélection de texte pendant le geste */
+.sche-ghost::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--jaune);box-shadow:0 0 0 2px #14213D;}
+.sche-ghost.out::after{display:none;}
+html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user-select:none !important;cursor:grabbing !important;}
