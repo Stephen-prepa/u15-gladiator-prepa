@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z98 (30/11/2026)
+// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z106 (02/12/2026)
 // ===================== ESPACE COACHS (Supabase Auth) =====================
 const COACH_SPACE_ACTIVATION = new Date('2026-08-17T00:00:00');
 const COACH_LOGINS = [
@@ -28,6 +28,7 @@ function loadCoachSession() {
 function saveCoachSession() {
   try { localStorage.setItem(CSK, JSON.stringify(coachSession)); } catch(e) {}
   if (typeof anUpdateCard === 'function') anUpdateCard();
+  if (typeof sgUpdateTab === 'function') sgUpdateTab();
   if (typeof evaluationsDraftBadge === 'function') { evalDrafts = null; evaluationsDraftBadge(); }
 }
 
@@ -386,6 +387,7 @@ function applyAppSettingsToHome() {
   const btn = document.getElementById('home-btn-ej');
   if (btn) btn.style.display = (appSettings.espace_joueurs_visible === 'false') ? 'none' : 'flex';
   if (typeof anUpdateCard === 'function') anUpdateCard();
+  if (typeof sgUpdateTab === 'function') sgUpdateTab();
 }
 async function enterClubSpaceGated() {
   let requis = !!appSettings.espace_joueurs_code;   // valeur de secours si le serveur ne répond pas
@@ -586,7 +588,8 @@ function coachSubtabSwitch(name) {
   if (typeof tbApply === 'function') { tbApply(); if (typeof tbPull === 'function') tbPull(); }
   if (name === 'evaluations' && coachIsRestricted()) name = 'presence';
   if (name === 'analyse' && !(typeof anCanSee === 'function' && anCanSee())) name = 'dashboard';
-  const boxes = { dashboard: 'cs-box-dashboard', presence: 'cs-box-presence', stats: 'cs-box-stats', programme: 'cs-box-programme', seance: 'cs-box-seance', schemas: 'cs-box-schemas', composition: 'cs-box-composition', analyse: 'cs-box-analyse', devoirs: 'cs-box-devoirs', outils: 'cs-box-outils', evaluations: 'cs-box-evaluations', reglages: 'cs-box-reglages' };
+  if (name === 'socio' && !(typeof sgCanSee === 'function' && sgCanSee())) name = 'dashboard';
+  const boxes = { dashboard: 'cs-box-dashboard', presence: 'cs-box-presence', stats: 'cs-box-stats', programme: 'cs-box-programme', seance: 'cs-box-seance', schemas: 'cs-box-schemas', composition: 'cs-box-composition', analyse: 'cs-box-analyse', socio: 'cs-box-socio', devoirs: 'cs-box-devoirs', outils: 'cs-box-outils', evaluations: 'cs-box-evaluations', reglages: 'cs-box-reglages' };
   Object.keys(boxes).forEach(key => {
     document.getElementById(boxes[key]).classList.toggle('cs-hide', key !== name);
     const btn = document.getElementById('cs-subtab-' + key);
@@ -607,6 +610,7 @@ function coachSubtabSwitch(name) {
   if (name === 'seance') seancePaneInit();
   if (name === 'schemas') schInit();
   if (name === 'analyse' && typeof anEnter === 'function') anEnter();
+  if (name === 'socio' && typeof sgEnter === 'function') sgEnter();
   if (typeof tbMarkActive === 'function') tbMarkActive(name);
   if (typeof qjAlertTick === 'function') qjAlertTick();
 }

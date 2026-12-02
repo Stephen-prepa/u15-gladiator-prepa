@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — sw.js — dernière modification : version z37 (08/11/2026)
+// Prépa U15 HBCCS — sw.js — dernière modification : version z106 (02/12/2026)
 const CACHE_NAME = 'prepa-u15-hbccs-v2';
 const APP_SHELL = [
   './',
@@ -37,7 +37,7 @@ const APP_SHELL = [
   './js/26-activite-coachs.js',
   './js/27-criteres-evals.js',
   './js/28-champs-seance.js',
-  './js/29-devoirs-video.js', './js/30-cartes-joueurs.js', './js/31-animer-replay.js'
+  './js/29-devoirs-video.js', './js/30-cartes-joueurs.js', './js/31-animer-replay.js', './js/32-sociogramme.js'
 ];
 
 self.addEventListener('install', (event) => {

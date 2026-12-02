@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/24-onglets-coach.js — dernière modification : version z96 (30/11/2026)
+// Prépa U15 HBCCS — js/24-onglets-coach.js — dernière modification : version z106 (02/12/2026)
 // ===================== ORGANISATION DES ONGLETS DU COACH =====================
 // Chaque onglet peut être placé : rangée du haut, barre du bas, ou menu « Plus ▾ ». L'ordre se règle dans Réglages.
 // Les boutons existent déjà dans index.html (ids cs-subtab-<id>) : on ne fait que les DÉPLACER (rien n'est supprimé).
@@ -13,6 +13,7 @@ const TB_TABS = [
   { id: 'outils', ic: '🧩', name: 'Éq./Match' },
   { id: 'composition', ic: '🎽', name: 'Compos' },
   { id: 'analyse', ic: '🔬', name: 'Analyse' },
+  { id: 'socio', ic: '🕸️', name: 'Socio' },
   { id: 'devoirs', ic: '🎬', name: 'Replay' },
   { id: 'stats', ic: '📊', name: 'Matchs & Stats' },
   { id: 'programme', ic: '🗓️', name: 'Programme' },
