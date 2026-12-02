@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z95 (27/11/2026)
+// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z105 (02/12/2026)
 // ----- Schéma (terrain) : modèle, rendu, éditeur image par image -----
 const CR_COURT = { half: { w: 200, h: 200, vb: [-10, -10, 220, 220], k: 1 }, full: { w: 400, h: 200, vb: [-10, -10, 420, 220], k: 1.35 }, free: { w: 300, h: 200, vb: [-10, -10, 320, 220], k: 1.1 } };
 const CR_MAX_FRAMES = 40;
@@ -99,7 +99,7 @@ function crSchemaCard(h, t) {
     const n = L.drawings.length, rec = crSchLibRec(L), newer = rec && rec.updatedAt && (!L.at || rec.updatedAt > L.at);
     const prev = n === 1 ? `<div class="cr-ex-schema" style="max-width:520px;">${schDrawingSvg(L.drawings[0], { showBallStart: false })}</div>`
       : `<div class="cr-ex-schema" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:640px;">${L.drawings.map(d => `<div><div style="font-size:11px;color:var(--gris-texte);margin-bottom:2px;">${crEsc(d.title)}</div>${schDrawingSvg(d, { showBallStart: false })}</div>`).join('')}</div>`;
-    const descH = L.desc ? `<div class="cr-schdesc"><b>Descriptif du schéma</b><div>${crEsc(L.desc).replace(/\n/g, '<br>')}</div>${t === 'main' ? `<button type="button" class="cr-btn sm" onclick="crSchCopyDesc()">Copier dans « Disposition initiale »</button>` : ''}</div>` : '';
+    const descH = L.desc ? `<div class="cr-schdesc"><b>Descriptif du schéma</b><div>${crEsc(L.desc).replace(/\n/g, '<br>')}</div>${t === 'main' ? `<button type="button" class="cr-btn sm" onclick="crSchCopyDesc()">Copier dans « Fonctionnement »</button>` : ''}</div>` : '';
     return prev + descH + `<div style="margin-top:8px;font-size:12px;color:var(--gris-texte);">🎬 ${crEsc(L.name)} · ${n} étape${n > 1 ? 's' : ''}${rec || L.fromOld || L.pend ? '' : ' · ⚠ plus dans la bibliothèque (la copie est conservée)'}${!rec && L.fromOld ? ' · converti depuis l\'ancien éditeur' : ''}${L.pend || (rec && !L.own) ? ' · modifier crée une copie : l\'original de la bibliothèque reste intact' : ''}${newer ? ' · <b style="color:var(--jaune);">version plus récente dans la bibliothèque</b>' : ''}</div>`
       + `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="cr-btn sm primary" onclick="crSchPlay(${q})">▶ Animer</button><button type="button" class="cr-btn sm" onclick="crSchShare(${q},this)">📤 Partager</button>${rec || L.fromOld || L.pend ? `<button type="button" class="cr-btn sm" onclick="crSchEdit(${q})">✏️ Modifier</button>` : ''}${newer ? `<button type="button" class="cr-btn sm" onclick="crSchUpdate(${q})">↻ Mettre à jour</button>` : ''}<button type="button" class="cr-btn sm" onclick="crSchPick(${q})">Changer</button><button type="button" class="cr-btn sm danger" onclick="crSchDetach(${q})">Retirer</button></div>`;
   }
@@ -108,10 +108,18 @@ function crSchemaCard(h, t) {
 }
 function crSchSnap(rec, own) { const o = { id: rec.id, name: rec.name, desc: rec.desc || '', at: rec.updatedAt || null, drawings: JSON.parse(JSON.stringify(rec.drawings)) }; if (own) o.own = true; return o; }
 // Le titre du schéma devient le nom de l'exercice tant que celui-ci s'appelle encore « Nouvel exercice » (ou est vide) ; un nom saisi par le coach n'est jamais écrasé
+// z105 : quand on renomme l'exercice, le titre du schéma (copie à lui) suit tant qu'il portait l'ancien nom
+function crSchFollowName(x, prev) {
+  const L = x && x.schemaLib; if (!L || !L.own) return;
+  const old = String(prev || '').trim(), cur = String(L.name || '').trim(), nm = String(x.name || '').trim();
+  if (!nm || (cur !== old && cur.toLowerCase() !== 'schéma' && cur.toLowerCase() !== 'schema')) return;
+  L.name = nm.slice(0, 120);
+  schEnsure(); const r = schUserEx.find(q => q.id === L.id && !q.deleted); if (r && r.name !== L.name) { r.name = L.name; schMarkDirty(r); schUserSave(); schRebuild(); }
+}
 function crSchAdoptName(t, name) {
   if (t === 'gb') return;
   const x = crCurEx(), cur = String((x && x.name) || '').trim(), nm = String(name || '').trim();
-  const isDef = v => !v || /^nouvel exercice$/i.test(v) || /^sch[ée]ma$/i.test(v);
+  const isDef = v => !v || /^(nouvel exercice|nouveau jeu|renforcement musculaire)$/i.test(v) || /^sch[ée]ma$/i.test(v);
   if (!x || !isDef(cur) || isDef(nm)) return;
   x.name = nm.replace(/\s*\(copie\)\s*$/i, '').trim() || nm;
 }
@@ -187,9 +195,9 @@ function crSchPrev(id) {
 // Ajoute le descriptif du schéma à la « Disposition initiale » de l'exercice (sans rien écraser)
 function crSchCopyDesc() {
   const x = crCurEx(), L = x && x.schemaLib; if (!L || !L.desc) return;
-  x.org = x.org || {}; const cur = String(x.org.setup || '');
-  if (cur.indexOf(L.desc) >= 0) return;
-  x.org.setup = cur ? cur.replace(/\s+$/, '') + '\n' + L.desc : L.desc; crTouch(); crRenderExView();
+  if (!x.items) x.items = {}; if (!Array.isArray(x.items.fonctionnement)) x.items.fonctionnement = [];
+  if (x.items.fonctionnement.some(it => String(it.text || '').indexOf(L.desc) >= 0)) return;
+  x.items.fonctionnement.push({ id: crUid(), text: L.desc }); crEx.tab = 'fonctionnement'; crTouch(); crRenderExView();
 }
 function crSchAnimOk(L) { return !!(L && L.drawings && L.drawings.length && (L.drawings.length > 1 || L.drawings.some(d => (d.elements || []).some(schIsAction)))); }
 function crFicheSchemaLib(L) {

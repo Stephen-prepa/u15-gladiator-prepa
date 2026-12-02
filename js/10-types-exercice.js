@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z61 (17/11/2026)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z105 (02/12/2026)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -244,8 +244,9 @@ function crGbRemove() {
 function crGbSet(k, v) { crCurEx().gb[k] = v; crTouch(); }
 function crExHeadSet(k, v) {
   const x = crCurEx();
+  const prevName = k === 'name' ? String(x.name || '') : '';
   if (k.startsWith('hc.')) x.headcount[k.slice(3)] = v; else if (k.startsWith('org.')) x.org[k.slice(4)] = v; else x[k] = (k === 'minutes') ? Math.max(0, parseInt(v, 10) || 0) : v;
-  if (k === 'name') { const h = document.getElementById('cr-ex-head'); if (h) h.textContent = v || 'Exercice'; }
+  if (k === 'name') crSchFollowName(x, prevName);
   crTouch();
 }
 function crExSet(k, v) { crExHeadSet(k, v); }
@@ -289,26 +290,23 @@ function crRenderExView() {
   ev.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
       <button type="button" class="cr-btn" onclick="crCloseEx()">← Séance</button>
-      <div style="flex:1;min-width:140px;"><div style="font-size:11px;color:var(--gris-texte);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${crEsc(p.title || 'Sans titre')} › ${crEsc(b.name || 'Bloc')}</div>
-        <div id="cr-ex-head" style="font-size:17px;font-weight:800;color:var(--blanc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${crEsc(x.name || 'Exercice')}</div></div>
+      <div style="flex:1;min-width:140px;font-size:11px;color:var(--gris-texte);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${crEsc(p.title || 'Sans titre')} › ${crEsc(b.name || 'Bloc')}</div>
       <div class="cr-nav"><button type="button" ${idx <= 0 ? 'disabled' : ''} onclick="crExNav(-1)" aria-label="Exercice précédent">‹</button><span>Exercice ${idx + 1} / ${tot}</span><button type="button" ${idx >= tot - 1 ? 'disabled' : ''} onclick="crExNav(1)" aria-label="Exercice suivant">›</button></div>
       <span class="cr-save-status" style="font-size:12px;color:#2ecc71;white-space:nowrap;">✓ Enregistré</span>
     </div>
+    <div class="cr-ex-title"><input class="cr-in" id="cr-ex-name" value="${crEsc(x.name)}" placeholder="Nom de l’exercice" aria-label="Nom de l’exercice" oninput="crExHeadSet('name',this.value)">
+      <div class="cr-step"><button type="button" onclick="crExMin(-5)" aria-label="5 minutes de moins">−</button><input type="number" inputmode="numeric" id="cr-ex-min" value="${x.minutes}" aria-label="Durée en minutes" oninput="crExHeadSet('minutes',this.value)"><button type="button" onclick="crExMin(5)" aria-label="5 minutes de plus">+</button><span>min</span></div></div>
     ${kindBar}
     <div class="cr-ex-grid"><div>
     ${typeCard}
     <div class="cr-card">
       <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crExInfoOpen=!crExInfoOpen;document.getElementById('cr-ex-info').style.display=crExInfoOpen?'':'none';this.querySelector('span').textContent=crExInfoOpen?'▲':'▼';">
-        <div style="font-size:16px;font-weight:800;color:var(--blanc);">Descriptif de l’exercice</div><span style="color:var(--gris-texte);">${crExInfoOpen ? '▲' : '▼'}</span></div>
+        <div style="font-size:16px;font-weight:800;color:var(--blanc);">Détails de l’exercice</div><span style="color:var(--gris-texte);">${crExInfoOpen ? '▲' : '▼'}</span></div>
       <div id="cr-ex-info" style="${crExInfoOpen ? '' : 'display:none;'}">
-      <label class="cr-lbl" style="margin-top:10px;">Nom de l’exercice</label>
-      <input class="cr-in" id="cr-ex-name" value="${crEsc(x.name)}" oninput="crExHeadSet('name',this.value)">
-      <label class="cr-lbl">Objectif</label>
+      <label class="cr-lbl" style="margin-top:10px;">Objectif pédagogique</label>
       <textarea class="cr-in cr-grow" rows="2" placeholder="Ce que les joueurs doivent savoir faire à la fin de l’exercice" oninput="crExHeadSet('objective',this.value);crGrow(this)">${crEsc(x.objective)}</textarea>
       <div class="cr-2c"><div><label class="cr-lbl">Thème</label><input class="cr-in" placeholder="Attaque, défense, GB…" value="${crEsc(x.theme)}" oninput="crExHeadSet('theme',this.value)"></div>
         <div><label class="cr-lbl">Sous-thème</label><input class="cr-in" value="${crEsc(x.subTheme)}" oninput="crExHeadSet('subTheme',this.value)"></div></div>
-      <label class="cr-lbl">Durée (minutes)</label>
-      <div class="cr-step" style="justify-content:flex-start;"><button type="button" onclick="crExMin(-5)">−</button><input type="number" inputmode="numeric" id="cr-ex-min" value="${x.minutes}" oninput="crExHeadSet('minutes',this.value)"><button type="button" onclick="crExMin(5)">+</button><span style="font-size:12px;color:var(--gris-texte);margin-left:4px;">min</span></div>
       <label class="cr-lbl">Joueurs</label>
       <input class="cr-in" placeholder="14 · 12 à 16 · à partir de 10" value="${crEsc(x.headcount.players)}" oninput="crExHeadSet('hc.players',this.value)">
       <div class="cr-4c">

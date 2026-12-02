@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z94 (26/11/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z105 (02/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -632,6 +632,23 @@ function crThumb(x) {
   } catch (e) {}
   return `<div class="cr-thumb">${inner}${n > 1 ? `<i>${n} étapes</i>` : ''}</div>`;
 }
+// z105 : pastilles de la ligne d'exercice (affichées sur grand écran seulement) : ce qui est déjà rempli, en un coup d'œil
+const CR_KIND_ROW = { schema: '📐 Situation', jeu: '🎲 Jeu ludique', renfo: '💪 Renforcement' };
+function crExChips(x) {
+  const kd = crKind(x), out = [], nb = a => (a || []).filter(it => crTxt(it.text) || crTxt(it.extra)).length, ch = (t, c) => out.push('<span' + (c ? ' class="' + c + '"' : '') + '>' + t + '</span>');
+  const th = [crTxt(x.theme), crTxt(x.subTheme)].filter(Boolean).join(' · '); if (th) ch(crEsc(th), 'th');
+  const hc = crHeadcountText(x); if (hc) ch('👥 ' + crEsc(hc));
+  if (kd === 'jeu') { const jt = crTxt(crNormJeu(x.jeu).teams); if (jt) ch('🎲 ' + crEsc(jt.length > 46 ? jt.slice(0, 44) + '…' : jt)); }
+  if (crTxt(x.space)) ch('📏 ' + crEsc(x.space));
+  const eq = crEquipText(crNormEquip(x.equipment).concat(parseInt(x.balls, 10) > 0 ? [{ name: 'Ballons', qty: parseInt(x.balls, 10) }] : [])); if (eq) ch('🏐 ' + crEsc(eq.length > 46 ? eq.slice(0, 44) + '…' : eq));
+  if (kd === 'renfo') ch(crEsc(crKindMeta(x)), 'cnt');
+  const nSt = x.schemaLib && x.schemaLib.drawings ? x.schemaLib.drawings.length : 0; if (nSt) ch('📐 ' + nSt + ' étape' + (nSt > 1 ? 's' : ''), 'cnt');
+  const nc = nb(x.items && x.items.consignes); if (nc) ch(nc + ' consigne' + (nc > 1 ? 's' : ''), 'cnt');
+  if (kd === 'jeu') { const nr = nb(x.items && x.items.regles); if (nr) ch(nr + ' règle' + (nr > 1 ? 's' : ''), 'cnt'); }
+  const ne = (x.evolutions || []).filter(e => crTxt(e.title) || crTxt(e.text)).length; if (ne) ch(ne + ' évolution' + (ne > 1 ? 's' : ''), 'cnt');
+  if (crHasGb(x) && kd !== 'renfo') ch('🧤 travail GB', 'cnt');
+  return out.length ? '<div class="cr-ex2-ch">' + out.join('') + '</div>' : '';
+}
 function crRenderBlocks() {
   const p = crCur;
   const el = document.getElementById('cr-blocks');
@@ -645,10 +662,10 @@ function crRenderBlocks() {
       num++;
       const first = crFlatIdx(bi, ei) === 0, last = crFlatIdx(bi, ei) === crExFlat().length - 1;
       const meta = [crHeadcountText(x), crEquipText(crNormEquip(x.equipment))].filter(Boolean).join(' · ');
-      const obj = crTxt(x.objective);
+      const obj = crTxt(x.objective), kdx = crKind(x), jgoal = kdx === 'jeu' ? crTxt(crNormJeu(x.jeu).goal) : '', chips = crExChips(x);
       return `<div class="cr-ex2">
         <div class="cr-ex2-main" onclick="crOpenEx(${bi},${ei})">${crThumb(x)}
-          <div class="cr-ex2-info"><small>Exercice ${num}</small><b>${crEsc(x.name || 'Exercice')}</b>${obj ? `<span class="o">${crEsc(obj)}</span>` : ''}${meta ? `<span class="m">${crEsc(meta)}</span>` : ''}${crKind(x) !== 'schema' ? `<span class="m">${crEsc(crKindMeta(x))}</span>` : ''}${crHasGb(x) && crKind(x) !== 'renfo' ? '<span class="m">🧤 travail GB</span>' : ''}</div>
+          <div class="cr-ex2-info"><small>Exercice ${num}<span class="dk"> · ${CR_KIND_ROW[kdx]}</span></small><b>${crEsc(x.name || 'Exercice')}</b>${obj ? `<span class="o">${crEsc(obj)}</span>` : ''}${jgoal ? `<span class="o dk"><strong>But du jeu :</strong> ${crEsc(jgoal)}</span>` : ''}${meta ? `<span class="m">${crEsc(meta)}</span>` : ''}${crKind(x) !== 'schema' ? `<span class="m">${crEsc(crKindMeta(x))}</span>` : ''}${crHasGb(x) && crKind(x) !== 'renfo' ? '<span class="m">🧤 travail GB</span>' : ''}${chips}${!obj && !jgoal && !chips ? '<span class="dk hint">Pas encore de descriptif : clique pour ajouter un objectif, le nombre de joueurs et l’espace.</span>' : ''}</div>
           <span class="cr-ex2-dur">${x.minutes ? x.minutes + ' min' : '—'}</span></div>
         <div class="cr-ex2-act"><button type="button" ${first ? 'disabled' : ''} onclick="crMoveEx(${bi},${ei},-1)" title="Monter (passe dans le bloc précédent en haut de bloc)">↑</button><button type="button" ${last ? 'disabled' : ''} onclick="crMoveEx(${bi},${ei},1)" title="Descendre (passe dans le bloc suivant en bas de bloc)">↓</button><button type="button" onclick="crDupEx(${bi},${ei})" title="Dupliquer">⧉</button><button type="button" style="color:#ff6b6b;" onclick="crDelEx(${bi},${ei})" title="Supprimer">✕</button></div>
       </div>`;
