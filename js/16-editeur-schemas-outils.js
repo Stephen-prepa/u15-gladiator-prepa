@@ -1,7 +1,7 @@
-// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z95 (27/11/2026)
+// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z104 (02/12/2026)
 // ----- Outils (barre du bas) -----
 // Barre d'outils à plat sur 2 lignes (le plus utile en premier, à gauche). Ce qui ne tient pas dans 2 lignes passe sous « Plus ».
-const SCH_TOOL_ORDER = ['PLAYER', 'DEFENDER', 'BALL', 'DISC', 'MOVE', 'PASS', 'PASS2', 'SHOT', 'select', 'multi', 'RUN', 'GOALKEEPER', 'SCREEN', 'CONE', 'POLE', 'HOOP', 'HURDLE', 'LADDER', 'POPUP_GOAL', 'ZONE_RECT', 'TEXT', 'ZONE_CIRCLE', 'BALLOON', 'BALL_BOX', 'DUMMY', 'MAT', 'BENCH', 'BOX', 'RECT', '@d06', '@d15', '@att', 'pan', 'PEN', 'ERASER'];
+const SCH_TOOL_ORDER = ['PLAYER', 'DEFENDER', '@def', 'BALL', 'DISC', '@slalom', 'MOVE', 'PASS', 'PASS2', 'SHOT', 'select', 'multi', 'RUN', 'GOALKEEPER', 'SCREEN', 'CONE', 'POLE', 'HOOP', 'HURDLE', 'LADDER', 'POPUP_GOAL', 'ZONE_RECT', 'TEXT', 'ZONE_CIRCLE', 'BALLOON', 'BALL_BOX', 'DUMMY', 'MAT', 'BENCH', 'BOX', 'RECT', '@att', 'pan', 'PEN', 'ERASER'];
 // Ordre effectif des outils : celui choisi dans Réglages (cet appareil), complété par les outils manquants dans l'ordre par défaut
 function schToolOrder() {
   const out = [], saved = (typeof dispCfg !== 'undefined' && dispCfg && Array.isArray(dispCfg.toolOrder)) ? dispCfg.toolOrder : [];
@@ -36,7 +36,7 @@ function schEdTools() {
   let h = `<div class="sche-tl" style="grid-template-columns:repeat(${cols},minmax(0,1fr));">`;
   if (S.sel && S.tool !== 'select' && !schToolPlaceable(S.tool)) h += `<button type="button" class="sche-tool acc" onclick="schEdTool('select')"><span class="sche-ic">✎</span><span class="sche-lb">Options</span></button>`;
   items.forEach(t => {
-    if (t.pre) { h += `<button type="button" class="sche-tool pre" onclick="schEdPreset('${t.pre}')"><span class="sche-ic">⊞</span><span class="sche-lb">${t.label}</span></button>`; return; }
+    if (t.pre) { h += `<button type="button" class="sche-tool pre" data-pre="${t.pre}" onclick="schEdPreset('${t.pre}',this)"><span class="sche-ic">${t.pre === 'def' ? '🛡' : t.pre === 'slalom' ? '🔵' : '⊞'}</span><span class="sche-lb">${t.label}</span></button>`; return; }
     const icon = t.id === 'select' ? '<span class="sche-ic">☝</span>' : t.id === 'multi' ? '<span class="sche-ic">⬚</span>' : t.id === 'pan' ? '<span class="sche-ic">✥</span>' : schToolIcon(t.id);
     const pal = schToolPlaceable(t.id);
     h += `<button type="button" class="sche-tool ${S.tool === t.id ? 'on' : ''}${pal ? ' pal' : ''}" ${pal ? `onpointerdown="schPalDown(event,'${t.id}')" onclick="schPalClick('${t.id}')"` : `onclick="schEdTool('${t.id}')"`} aria-label="${schEsc(t.label)}" title="${schEsc(t.label)}${schKeyOf('tool:' + t.id) ? ' (' + schKeyLabel(schKeyOf('tool:' + t.id)) + ')' : ''}">${icon}<span class="sche-lb">${t.label}</span></button>`;
@@ -110,15 +110,56 @@ function schEdTool(t) {
   schEd.tool = t; const g = SCH_GROUPS.find(x => x.tools.some(y => y[0] === t)); if (g) schEd.group = g.id; if (t !== 'select') schEd.drag = null;
   schEdTools(); schEdPanel(); schEdDraw();
 }
-function schEdPreset(k) {
+// z104 : point d'un placement (donné pour le ½ terrain) converti selon la vue (terrain entier, pivotée)
+function schPresetPt(pv, pt) {
+  const o = { x: pv.base === 'full' ? pt[1] : pt[0], y: pv.base === 'full' ? pt[0] : pt[1] };
+  if (pv.rot) { const bv = SCH_VIEWS[pv.base]; let w = bv.w, h = bv.h; for (let i = 0; i < pv.rot / 90; i++) { const nx = h - o.y, ny = o.x; o.x = schR(nx, 2); o.y = schR(ny, 2); const t = w; w = h; h = t; } }
+  return o;
+}
+function schEdPreset(k, btn) {
   const S = schEd, d = schEdD(), P = SCH_PRESETS[k];
+  if (!P) return;
+  if (P.menu) { schEdDefMenu(btn); return; }
+  schEdDefMenuClose();
   const pv = schViewParse(d.view);
   if (pv.base !== 'half' && pv.base !== 'full') { schEdToast('Placements disponibles sur « ½ terrain » ou « Terrain entier »'); return; }
   schEdPush();
-  P.pts.forEach(pt => { const o = { type: P.type, scale: (P.type === 'PLAYER' || P.type === 'DEFENDER') ? SCH_DEFAULT_SCALE : 1, x: pv.base === 'full' ? pt[1] : pt[0], y: pv.base === 'full' ? pt[0] : pt[1], label: schNextLabel(d.elements, P.type), z: Math.max(0, ...d.elements.map(e => e.z)) + 1 };
-    if (pv.rot) { const bv = SCH_VIEWS[pv.base]; let w = bv.w, h = bv.h; for (let i = 0; i < pv.rot / 90; i++) { const nx = h - o.y, ny = o.x; o.x = schR(nx, 2); o.y = schR(ny, 2); const t = w; w = h; h = t; } if (P.type === 'DEFENDER') o.rotation = pv.rot; }
+  const pts = P.pts.map(pt => schPresetPt(pv, pt));
+  if (P.type === 'DEFENDER') {
+    // Défenseurs déjà posés dans cette étape : ils vont à la bonne place (les plus proches d'abord) ; on n'ajoute que ceux qui manquent
+    const ex = d.elements.filter(e => e.type === 'DEFENDER'), pairs = [];
+    ex.forEach((e, i) => pts.forEach((p, j) => pairs.push({ i, j, d: Math.hypot(e.x - p.x, e.y - p.y) })));
+    pairs.sort((a, b) => a.d - b.d);
+    const usedE = {}, usedP = {};
+    pairs.forEach(q => { if (usedE[q.i] || usedP[q.j]) return; usedE[q.i] = usedP[q.j] = true; const e = ex[q.i]; e.x = pts[q.j].x; e.y = pts[q.j].y; if (pv.rot) e.rotation = pv.rot; else e.rotation = 0; });
+    let moved = Object.keys(usedE).length, added = 0;
+    pts.forEach((p, j) => { if (usedP[j]) return; const o = { type: 'DEFENDER', scale: SCH_DEFAULT_SCALE, x: p.x, y: p.y, label: schNextLabel(d.elements, 'DEFENDER'), z: Math.max(0, ...d.elements.map(e => e.z)) + 1 }; if (pv.rot) o.rotation = pv.rot; d.elements.push(schNormElement(o)); added++; });
+    schEdChanged(true);
+    schEdToast(P.name + ' placée' + (moved ? ' (' + moved + ' défenseur' + (moved > 1 ? 's' : '') + ' déplacé' + (moved > 1 ? 's' : '') + (added ? ', ' + added + ' ajouté' + (added > 1 ? 's' : '') : '') + ')' : ''));
+    return;
+  }
+  pts.forEach((p, i) => { const o = { type: P.type, scale: (P.type === 'PLAYER') ? SCH_DEFAULT_SCALE : 1, x: p.x, y: p.y, label: schNextLabel(d.elements, P.type), z: Math.max(0, ...d.elements.map(e => e.z)) + 1 };
+    if (P.colors && P.colors[i]) o.color = P.colors[i];
     d.elements.push(schNormElement(o)); });
   schEdChanged(true);
+}
+// z104 : bouton « 🛡 Défenses » = petite liste 0:6 · 1:5 · 3:3 · 4:2 · 3:2:1 (un clic = la défense est en place)
+const SCH_DEF_LIST = [['d06', '0:6'], ['d15', '1:5'], ['d33', '3:3'], ['d42', '4:2'], ['d321', '3:2:1']];
+function schEdDefMenuClose() { const m = schEd && schEd.el.querySelector('#sche-defmenu'); if (m) m.remove(); }
+function schEdDefMenu(btn) {
+  const S = schEd; if (!S) return;
+  if (S.el.querySelector('#sche-defmenu')) { schEdDefMenuClose(); return; }
+  btn = btn || S.el.querySelector('.sche-tool[data-pre="def"]');
+  const m = document.createElement('div'); m.id = 'sche-defmenu'; m.className = 'sche-dm';
+  m.innerHTML = '<div class="sche-dm-bg" onclick="schEdDefMenuClose()"></div><div class="sche-dm-box" id="sche-dm-box"><div class="sche-dm-t">Placer la défense</div>' +
+    SCH_DEF_LIST.map(x => '<button type="button" class="sche-dm-b" onclick="schEdPreset(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div>';
+  S.el.appendChild(m);
+  const box = m.querySelector('#sche-dm-box'), vw = window.innerWidth, vh = window.innerHeight;
+  if (btn && btn.getBoundingClientRect) {
+    const r = btn.getBoundingClientRect(), side = !!(window.matchMedia && window.matchMedia('(min-width:1100px) and (min-height:560px)').matches);
+    if (side) { box.style.left = Math.min(vw - 190, r.right + 6) + 'px'; box.style.top = Math.max(8, Math.min(vh - 300, r.top)) + 'px'; }
+    else { box.style.left = Math.max(8, Math.min(vw - 190, r.left)) + 'px'; box.style.bottom = Math.max(8, vh - r.top + 6) + 'px'; }
+  } else { box.style.left = '8px'; box.style.bottom = '100px'; }
 }
 
 // ----- Géométrie écran ↔ terrain -----

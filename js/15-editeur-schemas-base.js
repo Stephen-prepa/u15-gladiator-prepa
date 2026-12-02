@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z88 (24/11/2026)
+// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z104 (02/12/2026)
 // ===================== ÉDITEUR =====================
 // Superposition plein écran (ajoutée à <html>, comme le lecteur). Les exercices créés ici sont gardés sur l'appareil (localStorage) en attendant la sauvegarde Supabase (étape 4).
 const SCH_GROUPS = [
@@ -12,6 +12,12 @@ const SCH_NAMES = { PASS2: 'Passe aller-retour', PEN: 'Trait libre', PLAYER: 'At
 const SCH_PRESETS = {
   d06: { type: 'DEFENDER', name: 'Défense 0-6', pts: [[1.6, 2.4], [4.4, 5.6], [8.2, 6.9], [11.8, 6.9], [15.6, 5.6], [18.4, 2.4]] },
   d15: { type: 'DEFENDER', name: 'Défense 1-5', pts: [[1.6, 2.4], [5, 6.2], [10, 6.9], [15, 6.2], [18.4, 2.4], [10, 9.8]] },
+  // z104 : défenses ajoutées (6 défenseurs chacune, ½ terrain 20 × 20, but en haut) et slalom de pastilles
+  d33: { type: 'DEFENDER', name: 'Défense 3:3', pts: [[3.4, 4.4], [10, 6.9], [16.6, 4.4], [5.4, 8.6], [10, 9.8], [14.6, 8.6]] },
+  d42: { type: 'DEFENDER', name: 'Défense 4:2', pts: [[2, 2.6], [6.4, 6.3], [13.6, 6.3], [18, 2.6], [7.8, 9.2], [12.2, 9.2]] },
+  d321: { type: 'DEFENDER', name: 'Défense 3:2:1', pts: [[3.2, 4], [10, 6.9], [16.8, 4], [6.6, 8.6], [13.4, 8.6], [10, 11.4]] },
+  def: { type: 'DEFENDER', name: 'Défenses', menu: true, pts: [] },   // bouton unique : ouvre la liste 0:6 · 1:5 · 3:3 · 4:2 · 3:2:1
+  slalom: { type: 'DISC', name: 'Slalom', pts: [[10, 12], [10, 14], [10, 16], [10, 18]], colors: ['#0052B4', '#E8543A', '#0052B4', '#E8543A'] },   // 4 pastilles : bleu, rouge, bleu, rouge
   att: { type: 'PLAYER', name: 'Attaque placée', pts: [[1.2, 3.2], [4.2, 10.8], [10, 12], [15.8, 10.8], [18.8, 3.2], [10, 7.6]] },
   gk: { type: 'GOALKEEPER', name: 'Gardien', pts: [[10, 0.9]] },
 };
