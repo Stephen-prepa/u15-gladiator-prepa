@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z105 (02/12/2026)
+// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z112 (03/12/2026)
 // ----- Schéma (terrain) : modèle, rendu, éditeur image par image -----
 const CR_COURT = { half: { w: 200, h: 200, vb: [-10, -10, 220, 220], k: 1 }, full: { w: 400, h: 200, vb: [-10, -10, 420, 220], k: 1.35 }, free: { w: 300, h: 200, vb: [-10, -10, 320, 220], k: 1.1 } };
 const CR_MAX_FRAMES = 40;
@@ -90,7 +90,7 @@ function crSchemaCardLegacy(x) {
       ${crSchemaHas(x) ? `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="cr-btn sm" onclick="crOpenDraw()">✏️ Modifier le schéma</button><button type="button" class="cr-btn sm" id="cr-ex-share" onclick="crShareAnim()">📤 Partager</button>${crSchemaFrames(x) > 1 ? `<button type="button" class="cr-btn sm primary" id="cr-ex-play" onclick="crExTogglePlay()">▶ Lecture</button><span style="font-size:11px;color:var(--gris-texte);">${crSchemaFrames(x)} images</span>` : ''}</div>` : ''}`;
 }
 function crSchLibRec(L) { schEnsure(); return L ? schUserEx.find(r => r.id === L.id && !r.deleted) || null : null; }
-function crSchHolder(t) { const x = crCurEx(); return t === 'gb' ? x.gb : x; }
+function crSchHolder(t) { const x = crCurEx(); if (t === 'gb') return x.gb; if (typeof t === 'string' && t.indexOf('evo:') === 0) return (x.evolutions || [])[parseInt(t.slice(4), 10)] || null; return x; } // z112 : 'evo:N' = schéma de l'évolution N
 let crSchTgt = 'main';
 function crSchemaCard(h, t) {
   t = t || 'main';
@@ -117,7 +117,7 @@ function crSchFollowName(x, prev) {
   schEnsure(); const r = schUserEx.find(q => q.id === L.id && !q.deleted); if (r && r.name !== L.name) { r.name = L.name; schMarkDirty(r); schUserSave(); schRebuild(); }
 }
 function crSchAdoptName(t, name) {
-  if (t === 'gb') return;
+  if (t !== 'main') return;
   const x = crCurEx(), cur = String((x && x.name) || '').trim(), nm = String(name || '').trim();
   const isDef = v => !v || /^(nouvel exercice|nouveau jeu|renforcement musculaire)$/i.test(v) || /^sch[ée]ma$/i.test(v);
   if (!x || !isDef(cur) || isDef(nm)) return;
@@ -140,7 +140,7 @@ function crSchEdit(t) {
   const baseName = n => { n = String(n || 'Schéma'); return (/\(copie\)\s*$/.test(n) ? n : n + ' (copie)').slice(0, 120); };
   if (!rec && (L.fromOld || L.pend) && L.drawings) { // copie de l'exercice pas encore dans la bibliothèque : elle y entre à la première modification
     before = sig(L.drawings);
-    rec = schRec({ id: L.id, name: L.pend ? baseName(L.name) : L.name, drawings: JSON.parse(JSON.stringify(L.drawings)), statut: 'brouillon', dirty: true }); schUserEx.push(rec); schRebuild(); schUserSave(); fork = 'pend';
+    rec = schRec({ id: L.id, name: L.pend && !L.keepName ? baseName(L.name) : L.name, drawings: JSON.parse(JSON.stringify(L.drawings)), statut: 'brouillon', dirty: true }); schUserEx.push(rec); schRebuild(); schUserSave(); fork = 'pend';
   } else if (rec && !L.own) { // ancien lien direct vers la bibliothèque : on travaille sur une copie, l'original reste intact
     before = sig(rec.drawings);
     rec = schRec({ id: schUuid(), name: baseName(rec.name), drawings: JSON.parse(JSON.stringify(rec.drawings)), kind: rec.kind, theme: rec.theme, statut: 'brouillon', dirty: true }); schUserEx.push(rec); schRebuild(); schUserSave(); fork = 'link';
@@ -160,7 +160,7 @@ function crSchEdit(t) {
 function crSchNew(t) {
   t = t || 'main';
   const x = crCurEx(); schEnsure(); crSchPickClose();
-  const r = schRec({ id: schUuid(), name: ((t === 'gb' ? 'GB · ' : '') + (x.name || 'Schéma')).slice(0, 120), drawings: [schNormDrawing({ title: 'Étape 1', view: t === 'gb' ? 'goal' : 'half' })], statut: 'brouillon', dirty: true }); schUserEx.push(r); schRebuild(); schUserSave();
+  const r = schRec({ id: schUuid(), name: ((t === 'gb' ? 'GB · ' : '') + (x.name || 'Schéma') + (String(t).indexOf('evo:') === 0 ? ' · évolution N°' + (parseInt(String(t).slice(4), 10) + 1) : '')).slice(0, 120), drawings: [schNormDrawing({ title: 'Étape 1', view: t === 'gb' ? 'goal' : 'half' })], statut: 'brouillon', dirty: true }); schUserEx.push(r); schRebuild(); schUserSave();
   schEditorOpen(schDemo.indexOf(r), ex => {
     if (ex.drawings.every(d => !d.elements.length)) { ex.deleted = true; schMarkDirty(ex); schUserSave(); schRebuild(); crRenderExView(); return; } // rien dessiné : on ne garde pas un schéma vide
     const h = crSchHolder(t); if (h) { h.schemaLib = crSchSnap(ex, true); crSchAdoptName(t, ex.name); crTouch(); } crRenderExView();

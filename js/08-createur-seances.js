@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z108 (02/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z112 (03/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -659,7 +659,7 @@ function crExChips(x) {
   const nSt = x.schemaLib && x.schemaLib.drawings ? x.schemaLib.drawings.length : 0; if (nSt) ch('📐 ' + nSt + ' étape' + (nSt > 1 ? 's' : ''), 'cnt');
   const nc = nb(x.items && x.items.consignes); if (nc) ch(nc + ' consigne' + (nc > 1 ? 's' : ''), 'cnt');
   if (kd === 'jeu') { const nr = nb(x.items && x.items.regles); if (nr) ch(nr + ' règle' + (nr > 1 ? 's' : ''), 'cnt'); }
-  const ne = (x.evolutions || []).filter(e => crTxt(e.title) || crTxt(e.text)).length; if (ne) ch(ne + ' évolution' + (ne > 1 ? 's' : ''), 'cnt');
+  const ne = crEvoList(x).length; if (ne) ch(ne + ' évolution' + (ne > 1 ? 's' : ''), 'cnt');
   if (crHasGb(x) && kd !== 'renfo') ch('🧤 travail GB', 'cnt');
   return out.length ? '<div class="cr-ex2-ch">' + out.join('') + '</div>' : '';
 }
@@ -732,7 +732,7 @@ function crCloneEx(x) {
   const c = JSON.parse(JSON.stringify(crNormEx(x)));
   c.id = crUid();
   Object.keys(c.items).forEach(k => c.items[k].forEach(it => { it.id = crUid(); }));
-  (c.evolutions || []).forEach(e => { e.id = crUid(); });
+  (c.evolutions || []).forEach(e => { e.id = crUid(); CR_EVO_ADD.forEach(r => ((e.adds || {})[r[0]] || []).forEach(it => { it.id = crUid(); })); if (e.schemaLib) { crCloneDrawings(e.schemaLib); delete e.schemaLib.own; delete e.schemaLib.keepName; if (e.schemaLib.pend || e.schemaLib.fromOld) e.schemaLib.id = schUuid(); } });
   c.equipment.forEach(e => { e.id = crUid(); });
   if (c.renfo) c.renfo.moves.forEach(m => { m.id = crUid(); });
   if (c.gb) { c.gb.instructions.forEach(it => { it.id = crUid(); }); c.gb.success.forEach(it => { it.id = crUid(); }); c.gb.equipment.forEach(e => { e.id = crUid(); }); if (c.gb.schemaLib) { delete c.gb.schemaLib.own; if (c.gb.schemaLib.pend || c.gb.schemaLib.fromOld) c.gb.schemaLib.id = schUuid(); crCloneDrawings(c.gb.schemaLib); } }
@@ -792,7 +792,7 @@ function crPlanText(p) {
       parts.push(x.name, x.objective, x.theme, x.subTheme, x.space, x.headcount.players);
       CR_ORG_FIELDS.forEach(([k]) => parts.push(x.org[k]));
       Object.keys(x.items).forEach(k => x.items[k].forEach(it => parts.push(it.text, it.extra, it.tag)));
-      x.evolutions.forEach(e => parts.push(e.title, e.text));
+      x.evolutions.forEach(e => { parts.push(e.title, e.text); CR_EVO_ADD.forEach(r => crEvoAddLines(e, r[0]).forEach(it => parts.push(it.text))); });
       x.equipment.forEach(e => parts.push(e.name));
       if (x.gb) { parts.push(x.gb.objective); x.gb.instructions.concat(x.gb.success).forEach(it => parts.push(it.text)); x.gb.equipment.forEach(e => parts.push(e.name)); }
     });
@@ -1098,8 +1098,8 @@ function crLectRender() {
     const rows = [['Effectif', crHeadcountText(x), 0], ['Espace', x.space, 0], ['Matériel', eq, 0], ['Disposition', x.org.setup, 1], ['Groupes', x.org.groups, 1], ['Rotations', x.org.rotations, 1], ['Rôles', x.org.roles, 1]].filter(r => crTxt(r[1]));
     const chipsR = rows.filter(r => !r[2]), bigR = rows.filter(r => r[2]);
     const disp = rows.length ? `<section class="crl-sec crl-disp"><h3>Dispositif</h3>${chipsR.length ? `<div class="crl-chips">${chipsR.map(r => `<span><b>${r[0]}</b> ${crEsc(r[1])}</span>`).join('')}</div>` : ''}${bigR.length ? `<dl>${bigR.map(r => `<div class="hl"><dt>${r[0]}</dt><dd>${crEsc(r[1]).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>` : ''}</section>` : '';
-    const evs = (x.evolutions || []).filter(e => crTxt(e.title) || crTxt(e.text));
-    const evo = (on('evolutions') && evs.length) ? `<section class="crl-sec"><h3>Évolutions</h3><ul>${evs.map((e, i) => `<li><span class="crl-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b> ' : ''}${crEsc(e.text || '').replace(/\n/g, '<br>')}</li>`).join('')}</ul></section>` : '';
+    const evs = crEvoList(x);
+    const evo = (on('evolutions') && evs.length) ? `<section class="crl-sec"><h3>Évolutions</h3><ul>${evs.map((e, i) => `<li><span class="crl-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b> ' : ''}${crEsc(e.text || '').replace(/\n/g, '<br>')}${crEvoExtra(e)}</li>`).join('')}</ul></section>` : '';
     const L1 = (k, t, o) => on(k) ? crLectList(nm(k, t), crLectItems(x, k), o) : '';
     const rfR = kd === 'renfo' ? crNormRenfo(x.renfo) : null;
     const rfTxt = (rfR && rfR.format === 'circuit' && rfR.moves.length) ? `<section class="crl-sec"><h3>Circuit</h3><p>Travail <b>${rfR.circuit.work} s</b> · repos <b>${rfR.circuit.rest} s</b> · <b>${rfR.circuit.rounds} tour${rfR.circuit.rounds > 1 ? 's' : ''}</b>${rfR.circuit.rounds > 1 && rfR.circuit.between ? ` (${rfR.circuit.between} s entre les tours)` : ''}<br>Durée ≈ <b>${crRfDurText(crRfCircuitSec(rfR))}</b></p><ol>${rfR.moves.map((m, i) => `<li>${crEsc(m.name || 'Station ' + (i + 1))}</li>`).join('')}</ol></section>` : '';

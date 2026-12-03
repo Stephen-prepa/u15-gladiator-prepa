@@ -1976,3 +1976,17 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .sg-pl.fait{opacity:.3;cursor:default;}
 .sg-pl.passe{opacity:.65;}
 .sg-pl.cur{border-color:var(--jaune);}
+
+/* z112 : évolutions = situations qui héritent du socle */
+.cr-evo-sub{font-weight:800;font-size:12px;color:var(--blanc);margin:12px 0 6px;}
+.cr-evo-ad{background:rgba(255,255,255,0.04);border-radius:8px;padding:6px 8px;margin-bottom:6px;}
+.cr-evo-ad summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--blanc);}
+.cr-evo-n{font-weight:400;font-size:11px;color:var(--gris-texte);margin-left:4px;}
+.cr-evo-n b{color:var(--jaune);}
+.cr-evo-base{font-size:12px;color:var(--gris-texte);border-left:3px solid rgba(128,128,128,0.5);padding:2px 8px;margin:4px 0;}
+.cr-evo-row{display:flex;gap:6px;align-items:center;margin:4px 0;border-left:3px solid var(--jaune);padding-left:6px;}
+.cr-evo-row .cr-in{flex:1;min-width:0;}
+.cr-evo-x{margin-top:6px;}
+.cr-evo-add{border-left:3px solid var(--jaune);padding:2px 8px;margin:6px 0;}
+.cr-evo-add ul{margin:2px 0 0 16px;padding:0;}
+.cr-evo-keep{font-size:11px;color:var(--gris-texte);margin-top:4px;}

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z61 (17/11/2026)
+// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z112 (03/12/2026)
 // ===== Lecture / Terrain : jeu ludique et renforcement musculaire (v26-10-z22) =====
 function crLectHasSchema(x) { return !!((x.schemaLib && x.schemaLib.drawings && x.schemaLib.drawings.length) || crSchemaHas(x)); }
 // jeu : but, équipes, règles (numérotées, en gros), points
@@ -390,14 +390,54 @@ function crcCustomDel(k) {
 function crcReset() { if (!confirm('Rétablir le modèle par défaut ? (sections, sous-items et listes reviennent à l’état d’origine ; tes exercices ne changent pas)')) return; crCfg = crCfgNorm({}); crCfgSave(); crCfgRenderUi(); }
 // ----- Évolutions -----
 function crEvoRef() { const x = crCurEx(); if (!Array.isArray(x.evolutions)) x.evolutions = []; return x.evolutions; }
+// z112 : une évolution = une situation qui hérite du socle (fonctionnement, comportements, critères) ; on n'y met que ce qui change
+const CR_EVO_ADD = [['fonctionnement', 'Fonctionnement'], ['comportements', 'Comportements attendus'], ['reussite', 'Critères de réussite']];
+function crEvoAdds(e) { return (e && e.adds && typeof e.adds === 'object') ? e.adds : {}; }
+function crEvoAddLines(e, k) { const a = crEvoAdds(e)[k]; return Array.isArray(a) ? a.filter(it => it && crTxt(it.text)) : []; }
+function crEvoHasSch(e) { return !!(e && e.schemaLib && e.schemaLib.drawings && e.schemaLib.drawings.length); }
+function crEvoHas(e) { return !!(e && (crTxt(e.title) || crTxt(e.text) || crEvoHasSch(e) || CR_EVO_ADD.some(r => crEvoAddLines(e, r[0]).length))); }
+function crEvoList(x) { return (x.evolutions || []).filter(crEvoHas); }
+// Partie « schéma + ajouts » d'une évolution, pour la fiche, le PDF et la lecture terrain
+function crEvoExtra(e) {
+  const sch = crEvoHasSch(e) ? crFicheSchemaLib(e.schemaLib) : '';
+  const ad = CR_EVO_ADD.map(r => { const L = crEvoAddLines(e, r[0]); return L.length ? `<div class="cr-evo-add"><b>＋ ${r[1]}</b><ul>${L.map(it => `<li>${crEsc(it.text)}</li>`).join('')}</ul></div>` : ''; }).join('');
+  if (!sch && !ad) return '';
+  return `<div class="cr-evo-x">${sch}${ad}<div class="cr-evo-keep">Le fonctionnement, les comportements et les critères de la situation de base restent valables.</div></div>`;
+}
+function crEvoAddHtml(x, e, i) {
+  return CR_EVO_ADD.map(r => {
+    const k = r[0], base = (x.items && Array.isArray(x.items[k]) ? x.items[k] : []).filter(it => crTxt(it.text)), ad = Array.isArray(crEvoAdds(e)[k]) ? e.adds[k] : [];
+    const n = ad.filter(it => crTxt(it.text)).length;
+    return `<details class="cr-evo-ad"${ad.length ? ' open' : ''}><summary>${r[1]} <span class="cr-evo-n">${base.length ? 'situation de base : ' + base.length : 'rien dans la situation de base'}${n ? ' · <b>＋' + n + '</b>' : ''}</span></summary>`
+      + base.map(it => `<div class="cr-evo-base">${crEsc(it.text)}</div>`).join('')
+      + ad.map((it, j) => `<div class="cr-evo-row"><input class="cr-in" id="cr-ea-${i}-${k}-${j}" placeholder="Ce qui s’ajoute pour cette évolution" value="${crEsc(it.text)}" oninput="crEvoAddSet(${i},'${k}',${j},this.value)"><button type="button" class="crc-mini" style="color:#ff6b6b;" onclick="crEvoAddDel(${i},'${k}',${j})">✕</button></div>`).join('')
+      + `<button type="button" class="cr-btn sm" onclick="crEvoAddNew(${i},'${k}')">＋ Ajouter une ligne</button></details>`;
+  }).join('');
+}
 function crEvoHtml(x) {
-  const a = crEvoRef();
-  const rows = a.map((e, i) => `<div class="cr-evo"><div class="cr-evo-h"><span style="flex:1;">Évolution N°${i + 1}</span>
+  const a = crEvoRef(), hasBase = !!(x.schemaLib && x.schemaLib.drawings && x.schemaLib.drawings.length);
+  const rows = a.map((e, i) => {
+    const t = "'evo:" + i + "'";
+    const sch = crEvoHasSch(e) ? crSchemaCard(e, 'evo:' + i)
+      : `<div style="display:flex;gap:6px;flex-wrap:wrap;">${hasBase ? `<button type="button" class="cr-btn sm primary" onclick="crEvoSchemaFromBase(${i})">📐 Partir du schéma de la situation</button>` : ''}<button type="button" class="cr-btn sm" onclick="crSchPick(${t})">Autre schéma de la bibliothèque</button><button type="button" class="cr-btn sm" onclick="crSchNew(${t})">＋ Dessiner</button></div>${hasBase ? '' : '<div class="cr-subd" style="margin-top:4px;">Dessine d’abord le schéma de la situation (onglet « Schéma ») pour pouvoir partir de lui.</div>'}`;
+    return `<div class="cr-evo"><div class="cr-evo-h"><span style="flex:1;">Évolution N°${i + 1}</span>
       <button type="button" class="crc-mini" ${i === 0 ? 'disabled' : ''} onclick="crEvoMove(${i},-1)">↑</button><button type="button" class="crc-mini" ${i === a.length - 1 ? 'disabled' : ''} onclick="crEvoMove(${i},1)">↓</button><button type="button" class="crc-mini" style="color:#ff6b6b;" onclick="crEvoDel(${i})">✕</button></div>
       <input class="cr-in" placeholder="Titre court (ex. Ajout d’un défenseur)" value="${crEsc(e.title)}" oninput="crEvoSet(${i},'title',this.value)">
-      <textarea class="cr-in cr-grow" rows="2" id="cr-evo-${i}" style="margin-top:6px;" placeholder="Ce qui change : espace, contrainte, effectif, règle…" oninput="crEvoSet(${i},'text',this.value);crGrow(this)">${crEsc(e.text)}</textarea></div>`).join('');
+      <textarea class="cr-in cr-grow" rows="2" id="cr-evo-${i}" style="margin-top:6px;" placeholder="Ce qui change : espace, contrainte, effectif, règle…" oninput="crEvoSet(${i},'text',this.value);crGrow(this)">${crEsc(e.text)}</textarea>
+      <div class="cr-evo-sub">Schéma de cette évolution</div>${sch}
+      <div class="cr-evo-sub">Ajouts <span class="cr-subd" style="display:inline;">(le reste est repris de la situation de base)</span></div>${crEvoAddHtml(x, e, i)}</div>`;
+  }).join('');
   return `<div class="cr-list"><div class="cr-list-t">Évolutions</div>${rows}<button type="button" class="cr-btn" onclick="crEvoAdd()">＋ Évolution N°${a.length + 1}</button></div>`;
 }
+function crEvoSchemaFromBase(i) {
+  const x = crCurEx(), e = (x.evolutions || [])[i], B = x.schemaLib; if (!e || !B || !B.drawings || !B.drawings.length) return;
+  const L = JSON.parse(JSON.stringify(B)); L.id = schUuid(); delete L.srcId; delete L.fromOld; L.own = true; L.pend = true; L.keepName = true;
+  L.name = ((x.name || 'Schéma') + ' · évolution N°' + (i + 1)).slice(0, 120); crCloneDrawings(L); e.schemaLib = L; crTouch(); crRenderExView();
+}
+function crEvoAddArr(i, k) { const e = crEvoRef()[i]; if (!e) return null; if (!e.adds || typeof e.adds !== 'object') e.adds = {}; if (!Array.isArray(e.adds[k])) e.adds[k] = []; return e.adds[k]; }
+function crEvoAddNew(i, k) { const a = crEvoAddArr(i, k); if (!a) return; a.push({ id: crUid(), text: '' }); crTouch(); crRenderExView(); const el = document.getElementById('cr-ea-' + i + '-' + k + '-' + (a.length - 1)); if (el) el.focus(); }
+function crEvoAddSet(i, k, j, v) { const a = crEvoAddArr(i, k); if (a && a[j]) { a[j].text = v; crTouch(); } }
+function crEvoAddDel(i, k, j) { const a = crEvoAddArr(i, k); if (a) { a.splice(j, 1); crTouch(); crRenderExView(); } }
 function crEvoAdd() { const a = crEvoRef(); a.push({ id: crUid(), title: '', text: '' }); crTouch(); crRenderExView(); const el = document.getElementById('cr-evo-' + (a.length - 1)); if (el) el.focus(); }
 function crEvoSet(i, f, v) { const e = crEvoRef()[i]; if (!e) return; e[f] = v; crTouch(); }
 function crEvoDel(i) { crEvoRef().splice(i, 1); crTouch(); crRenderExView(); }
@@ -476,7 +516,7 @@ function crNormEx(x) {
   const legacy = { consignes: old.consignes, realisation: old.realisation, reussite: old.reussite, comportements: old.comportements, vigilance: old.vigilance, corrections: old.corrections, simplify: old.variables };
   CR_LIST_KEYS.forEach(k => { x.items[k] = crNormList(x.items[k]); if (!x.items[k].length && legacy[k]) x.items[k] = crNormList(legacy[k]); });
   Object.keys(x.items).forEach(k => { if (!CR_LIST_KEYS.includes(k)) x.items[k] = crNormList(x.items[k]); }); // sections ajoutées dans Réglages
-  x.evolutions = (Array.isArray(x.evolutions) ? x.evolutions : []).filter(e => e && typeof e === 'object').map(e => { if (!e.id) e.id = crUid(); e.title = e.title == null ? '' : String(e.title); e.text = e.text == null ? '' : String(e.text); return e; });
+  x.evolutions = (Array.isArray(x.evolutions) ? x.evolutions : []).filter(e => e && typeof e === 'object').map(e => { if (!e.id) e.id = crUid(); e.title = e.title == null ? '' : String(e.title); e.text = e.text == null ? '' : String(e.text); if (e.adds && typeof e.adds === 'object') { CR_EVO_ADD.forEach(r => { const a = e.adds[r[0]]; e.adds[r[0]] = (Array.isArray(a) ? a : []).filter(it => it && typeof it === 'object').map(it => ({ id: it.id || crUid(), text: it.text == null ? '' : String(it.text) })); }); } else delete e.adds; if (e.schemaLib && !(e.schemaLib.drawings && e.schemaLib.drawings.length)) delete e.schemaLib; return e; });
   if (Array.isArray(old.organisation) && old.organisation.length && !CR_ORG_FIELDS.some(([k]) => x.org[k].trim())) x.org.setup = old.organisation.filter(t => String(t || '').trim()).join('\n');
   x.equipment = crNormEquip(x.equipment);
   if (!x.equipment.length && Array.isArray(old.materiel)) x.equipment = crNormEquip(old.materiel.filter(t => String(t || '').trim()));

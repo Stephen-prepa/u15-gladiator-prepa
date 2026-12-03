@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z108 (02/12/2026)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z112 (03/12/2026)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -150,7 +150,7 @@ function crTxt(v) { return String(v == null ? '' : v).trim(); }
 function crTabCount(x, tab) {
   const nb = a => (a || []).filter(it => crTxt(it.text) || crTxt(it.extra)).length;
   if (tab.org) return CR_ORG_FIELDS.filter(([k]) => crTxt(x.org[k])).length;
-  if (tab.evo) return (x.evolutions || []).filter(e => crTxt(e.title) || crTxt(e.text)).length;
+  if (tab.evo) return crEvoList(x).length;
   if (tab.equip) return x.equipment.length;
   return tab.lists.reduce((n, l) => n + nb(x.items[l.k]), 0);
 }
@@ -371,7 +371,8 @@ function crFicheEx(x, num, bname, bi, ei, live) {
   const row = (a, b) => (a || b) ? `<div class="cr-fx-row${a && b ? ' two' : ''}">${a}${b}</div>` : '';
   const on = crSecOn, nm = (k, d) => (crSecDefs().find(t => t.k === k) || {}).label || d;
   const grp = k => crFicheList(nm(k, k), (I[k] || []).map((it, i) => ({ it, i, g: crSubs(k).findIndex(z => z.id === crSubOf(k, it)) })).sort((a, b) => (a.g < 0 ? 99 : a.g) - (b.g < 0 ? 99 : b.g) || a.i - b.i).map(o => ({ ...o.it, tag: crSubName(k, o.it) })));
-  const evo = (on('evolutions') && (x.evolutions || []).some(e => crTxt(e.title) || crTxt(e.text))) ? `<div class="cr-fx-list"><h4>Évolutions</h4><ul>${x.evolutions.filter(e => crTxt(e.title) || crTxt(e.text)).map((e, i) => `<li><span class="cr-fx-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b>' : ''}${crTxt(e.title) && crTxt(e.text) ? ' — ' : ''}${crEsc(e.text).replace(/\n/g, '<br>')}</li>`).join('')}</ul></div>` : '';
+  const animBtn = (key, name, L) => { if (!crSchAnimOk(L)) return ''; crFicheAnimMap[key] = { name, drawings: L.drawings }; return `<button type="button" class="cr-fx-anim no-print" onclick="crFicheAnim('${key}')">▶ Animer l'enchaînement</button>`; };
+  const evo = (on('evolutions') && crEvoList(x).length) ? `<div class="cr-fx-list"><h4>Évolutions</h4><ul>${crEvoList(x).map((e, i) => `<li><span class="cr-fx-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b>' : ''}${crTxt(e.title) && crTxt(e.text) ? ' — ' : ''}${crEsc(e.text).replace(/\n/g, '<br>')}${crEvoExtra(e)}</li>`).join('')}</ul></div>` : '';
   const customs = crCfgGet().custom.filter(c => on(c.k)).map(c => row(grp(c.k), '')).join('');
   const lists = (jeu ? row(crFicheList('Règles du jeu', I.regles, { num: true }), '') : '') + (on('besoins') ? row(grp('besoins'), '') : '') + (on('fonctionnement') ? row(grp('fonctionnement'), '') : '')
     + (on('comportements') ? row(grp('comportements'), '') : '') + (on('reussite') ? row(grp('reussite'), '') : '') + row(evo, '') + customs
@@ -381,7 +382,6 @@ function crFicheEx(x, num, bname, bi, ei, live) {
     + (on('vigilance') ? row(crFicheList('Points de vigilance', I.vigilance), '') : '')
     + (on('corrections') ? row(crFicheList('Corrections / régulations', I.corrections, { num: true }), '') : '')
     + (on('progression') ? row(crFicheList('Progression', I.progression), crFicheList('Régression', I.regression)) : '');
-  const animBtn = (key, name, L) => { if (!crSchAnimOk(L)) return ''; crFicheAnimMap[key] = { name, drawings: L.drawings }; return `<button type="button" class="cr-fx-anim no-print" onclick="crFicheAnim('${key}')">▶ Animer l'enchaînement</button>`; };
   let gb = '';
   if (kd !== 'renfo' && crHasGb(x)) {
     const g = x.gb, geq = crEquipText(g.equipment);
