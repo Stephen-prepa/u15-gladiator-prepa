@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z108 (02/12/2026) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z111 (03/12/2026) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -1968,3 +1968,11 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .cr-binfo:empty{display:none;}
 .cr-binfo .over{color:#E8543A;font-weight:700;}
 .cr-blink{background:none;border:0;color:var(--jaune);font-size:12px;cursor:pointer;text-decoration:underline;font-family:inherit;padding:0 0 0 6px;}
+/* z111 : le coach appelle le joueur de son choix (derrière le code) */
+.sg-plab{color:var(--gris-clair);font-size:14px;font-weight:700;text-align:left;margin-top:4px;}
+.sg-plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;width:100%;max-height:34vh;overflow:auto;}
+.sg-pl{display:flex;flex-direction:column;gap:2px;align-items:center;background:var(--gris-fonce);color:var(--blanc);border:2px solid rgba(128,128,128,0.4);border-radius:12px;padding:10px 6px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;}
+.sg-pl small{font-size:11px;font-weight:400;color:var(--gris-texte);}
+.sg-pl.fait{opacity:.3;cursor:default;}
+.sg-pl.passe{opacity:.65;}
+.sg-pl.cur{border-color:var(--jaune);}

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/32-sociogramme.js — dernière modification : version z110 (02/12/2026)
+// Prépa U15 HBCCS — js/32-sociogramme.js — dernière modification : version z111 (03/12/2026)
 // ===================== SOCIOGRAMME (onglet réservé au compte Stephen) =====================
 // Les joueurs répondent un par un sur la tablette (mode « passation » verrouillé) ; seul Stephen lit les résultats.
 // Tout passe par des fonctions serveur socio_* (jamais de lecture directe des réponses). Écrit pour les navigateurs anciens (pas de ?. ni ??).
@@ -139,6 +139,7 @@ async function sgDelAll() {
 function sgShuffle(a) { var b = a.slice(), i, j, t; for (i = b.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
 function sgPNext() {
   if (!sgP) return null;
+  if (sgP.forced) { var fp = null; sgP.parts.forEach(function (p) { if (p.id === sgP.forced && p.state !== 'fait') fp = p; }); if (fp) return fp; sgP.forced = null; }   // joueur appelé par le coach
   var q = sgP.parts.filter(function (p) { return p.state === 'a_faire'; });
   if (!q.length && sgP.incPassed) q = sgP.parts.filter(function (p) { return p.state === 'passe'; });
   return q.length ? q[0] : null;
@@ -175,7 +176,7 @@ function sgPassClose(noRefresh) {
 }
 // Passe au joueur suivant (écran « C'est au tour de… ») ou à l'écran de fin
 function sgPGo() {
-  var nx = sgPNext(); sgP.ans = {}; sgP.order = {}; sgP.qi = 1; sgP.err = ''; sgP.busy = false;
+  var nx = sgPNext(); sgP.forced = null; sgP.ans = {}; sgP.order = {}; sgP.qi = 1; sgP.err = ''; sgP.busy = false;
   if (!nx) { sgP.me = null; sgP.step = 'fin'; } else { sgP.me = nx; sgP.step = 'turn'; }
   sgPRender();
 }
@@ -253,9 +254,18 @@ function sgPMenuHtml() {
   return '<div class="sg-pw"><div class="sg-pname sm">Espace entraîneur</div><p class="sg-ptxt">' + (sgP.parts.length - nTodo - nSk) + ' / ' + sgP.parts.length + ' ont répondu' + (nSk ? ' · ' + nSk + ' passé(s)' : '') + '</p><div class="sg-col">'
     + (sgP.me && (sgP.step === 'turn' || sgP.step === 'intro' || sgP.step === 'q') ? '<button type="button" class="sg-btn big" onclick="sgPSkip()">⏭ Passer ' + sgEsc(sgP.me.name) + ' (il reprendra plus tard)</button>' : '')
     + (nSk && !sgP.incPassed ? '<button type="button" class="sg-btn big" onclick="sgPResume()">↩ Reprendre les joueurs passés (' + nSk + ')</button>' : '')
+    + '<div class="sg-plab">Appeler un joueur (touche son prénom) :</div><div class="sg-plist">' + sgP.parts.map(function (p, i) {
+      var cur = sgP.me && sgP.me.id === p.id, nxt = !sgP.me && sgP.step === 'merci' && sgP.nextName === p.name;
+      return '<button type="button" class="sg-pl ' + p.state + (cur || nxt ? ' cur' : '') + '" ' + (p.state === 'fait' ? 'disabled' : 'onclick="sgPChoose(' + i + ')"') + '>' + sgEsc(p.name) + '<small>' + (p.state === 'fait' ? 'a répondu' : p.state === 'passe' ? 'passé' : cur ? 'en cours' : nxt ? 'prochain' : 'à passer') + '</small></button>';
+    }).join('') + '</div>'
     + '<button type="button" class="sg-btn big" onclick="sgPQuit()">⏏ Quitter la passation (la session reste ouverte)</button>'
     + '<button type="button" class="sg-btn big dng" onclick="sgPEnd()">✔ Terminer la session</button>'
     + '<button type="button" class="sg-btn big" onclick="sgPMenuClose()">← Retour aux joueurs</button></div><div class="sg-err">' + sgEsc(m.msg) + '</div></div>';
+}
+function sgPChoose(i) {
+  var p = sgP.parts[i]; if (!p || p.state === 'fait') return;
+  sgP.forced = p.id; sgP.menu = null; sgP.mcode = '';
+  if (sgP.step === 'merci') { sgP.nextName = p.name; sgPRender(); } else sgPGo();
 }
 function sgPMenuClose() { sgP.menu = null; sgP.mcode = ''; sgPRender(); }
 async function sgPMenuOk() {
