@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z112 (03/12/2026)
+// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z113 (04/12/2026)
 // ----- Schéma (terrain) : modèle, rendu, éditeur image par image -----
 const CR_COURT = { half: { w: 200, h: 200, vb: [-10, -10, 220, 220], k: 1 }, full: { w: 400, h: 200, vb: [-10, -10, 420, 220], k: 1.35 }, free: { w: 300, h: 200, vb: [-10, -10, 320, 220], k: 1.1 } };
 const CR_MAX_FRAMES = 40;
@@ -92,16 +92,21 @@ function crSchemaCardLegacy(x) {
 function crSchLibRec(L) { schEnsure(); return L ? schUserEx.find(r => r.id === L.id && !r.deleted) || null : null; }
 function crSchHolder(t) { const x = crCurEx(); if (t === 'gb') return x.gb; if (typeof t === 'string' && t.indexOf('evo:') === 0) return (x.evolutions || [])[parseInt(t.slice(4), 10)] || null; return x; } // z112 : 'evo:N' = schéma de l'évolution N
 let crSchTgt = 'main';
+// z113 : un schéma peut avoir plusieurs situations ; crSchView(L, n) = le schéma limité à la situation n (1 = situation de base)
+let crSchSitSel = 1;
+function crSchView(L, n) { if (!L || !L.drawings) return L; const g = schSits(L.drawings); if (g.length < 2 || !(n >= 1)) return L; const q = g[Math.min(n, g.length) - 1]; return Object.assign({}, L, { drawings: L.drawings.slice(q.from, q.to + 1) }); }
+function crSchSitPick(n) { crSchSitSel = n; crRenderExView(); }
 function crSchemaCard(h, t) {
   t = t || 'main';
   const L = h.schemaLib, q = "'" + t + "'";
   if (L && L.drawings && L.drawings.length) {
-    const n = L.drawings.length, rec = crSchLibRec(L), newer = rec && rec.updatedAt && (!L.at || rec.updatedAt > L.at);
-    const prev = n === 1 ? `<div class="cr-ex-schema" style="max-width:520px;">${schDrawingSvg(L.drawings[0], { showBallStart: false })}</div>`
-      : `<div class="cr-ex-schema" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:640px;">${L.drawings.map(d => `<div><div style="font-size:11px;color:var(--gris-texte);margin-bottom:2px;">${crEsc(d.title)}</div>${schDrawingSvg(d, { showBallStart: false })}</div>`).join('')}</div>`;
+    const sg = schSits(L.drawings), selS = Math.min(crSchSitSel, sg.length), V = sg.length > 1 ? crSchView(L, selS) : L, n = V.drawings.length, rec = crSchLibRec(L), newer = rec && rec.updatedAt && (!L.at || rec.updatedAt > L.at);
+    const prev = n === 1 ? `<div class="cr-ex-schema" style="max-width:520px;">${schDrawingSvg(V.drawings[0], { showBallStart: false })}</div>`
+      : `<div class="cr-ex-schema" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:640px;">${V.drawings.map(d => `<div><div style="font-size:11px;color:var(--gris-texte);margin-bottom:2px;">${crEsc(d.title)}</div>${schDrawingSvg(d, { showBallStart: false })}</div>`).join('')}</div>`;
     const descH = L.desc ? `<div class="cr-schdesc"><b>Descriptif du schéma</b><div>${crEsc(L.desc).replace(/\n/g, '<br>')}</div>${t === 'main' ? `<button type="button" class="cr-btn sm" onclick="crSchCopyDesc()">Copier dans « Fonctionnement »</button>` : ''}</div>` : '';
-    return prev + descH + `<div style="margin-top:8px;font-size:12px;color:var(--gris-texte);">🎬 ${crEsc(L.name)} · ${n} étape${n > 1 ? 's' : ''}${rec || L.fromOld || L.pend ? '' : ' · ⚠ plus dans la bibliothèque (la copie est conservée)'}${!rec && L.fromOld ? ' · converti depuis l\'ancien éditeur' : ''}${L.pend || (rec && !L.own) ? ' · modifier crée une copie : l\'original de la bibliothèque reste intact' : ''}${newer ? ' · <b style="color:var(--jaune);">version plus récente dans la bibliothèque</b>' : ''}</div>`
-      + `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="cr-btn sm primary" onclick="crSchPlay(${q})">▶ Animer</button><button type="button" class="cr-btn sm" onclick="crSchShare(${q},this)">📤 Partager</button>${rec || L.fromOld || L.pend ? `<button type="button" class="cr-btn sm" onclick="crSchEdit(${q})">✏️ Modifier</button>` : ''}${newer ? `<button type="button" class="cr-btn sm" onclick="crSchUpdate(${q})">↻ Mettre à jour</button>` : ''}<button type="button" class="cr-btn sm" onclick="crSchPick(${q})">Changer</button><button type="button" class="cr-btn sm danger" onclick="crSchDetach(${q})">Retirer</button></div>`;
+    const sitBar = sg.length > 1 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${sg.map(g => `<button type="button" class="cr-btn sm ${g.n === selS ? 'primary' : ''}" onclick="crSchSitPick(${g.n})">${crEsc(schSitLabel(g))}</button>`).join('')}</div>` : '';
+    return sitBar + prev + descH + `<div style="margin-top:8px;font-size:12px;color:var(--gris-texte);">🎬 ${crEsc(L.name)} · ${n} étape${n > 1 ? 's' : ''}${rec || L.fromOld || L.pend ? '' : ' · ⚠ plus dans la bibliothèque (la copie est conservée)'}${!rec && L.fromOld ? ' · converti depuis l\'ancien éditeur' : ''}${L.pend || (rec && !L.own) ? ' · modifier crée une copie : l\'original de la bibliothèque reste intact' : ''}${newer ? ' · <b style="color:var(--jaune);">version plus récente dans la bibliothèque</b>' : ''}</div>`
+      + `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">${sg.length > 1 ? `<button type="button" class="cr-btn sm primary" onclick="crSchPlay(${q},${selS})">▶ Animer cette situation</button><button type="button" class="cr-btn sm primary" onclick="crSchPlay(${q})">▶ Toutes</button>` : '<button type="button" class="cr-btn sm primary" onclick="crSchPlay(${q})">▶ Animer</button>'}<button type="button" class="cr-btn sm" onclick="crSchShare(${q},this)">📤 Partager</button>${rec || L.fromOld || L.pend ? `<button type="button" class="cr-btn sm" onclick="crSchEdit(${q})">✏️ Modifier</button>` : ''}${newer ? `<button type="button" class="cr-btn sm" onclick="crSchUpdate(${q})">↻ Mettre à jour</button>` : ''}<button type="button" class="cr-btn sm" onclick="crSchPick(${q})">Changer</button><button type="button" class="cr-btn sm danger" onclick="crSchDetach(${q})">Retirer</button></div>`;
   }
   if (t === 'main' && crSchemaHas(h)) return crSchemaCardLegacy(h) + `<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);font-size:11px;color:var(--gris-texte);">Ancien schéma (ancien éditeur). Tu peux le remplacer par un schéma de la bibliothèque ; l'ancien est conservé si tu le retires ensuite.</div><div style="margin-top:6px;"><button type="button" class="cr-btn sm" onclick="crSchPick('main')">🎬 Remplacer par un schéma de la bibliothèque</button></div>`;
   return `<div style="border:2px dashed rgba(245,196,0,0.5);border-radius:12px;padding:22px 10px;text-align:center;"><div style="font-size:30px;color:var(--jaune);">＋</div><div style="font-weight:800;color:var(--blanc);">${t === 'gb' ? 'Schéma du travail GB' : 'Dessiner la situation'}</div><div style="font-size:12px;color:var(--gris-texte);margin:4px 0 12px;">Joueurs, ballon, passes, déplacements, tirs… avec animation</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" class="cr-btn primary" onclick="crSchPick(${q})">Choisir dans la bibliothèque</button><button type="button" class="cr-btn" onclick="crSchNew(${q})">✏️ Créer un nouveau schéma</button></div></div>`;
@@ -131,7 +136,7 @@ function crSchAttach(id) {
 }
 function crSchUpdate(t) { const h = crSchHolder(t), rec = crSchLibRec(h.schemaLib); if (!rec) return; h.schemaLib = crSchSnap(rec); crTouch(); crRenderExView(); }
 function crSchDetach(t) { if (!confirm('Retirer le schéma de cet exercice ? (Il reste dans la bibliothèque.)')) return; delete crSchHolder(t).schemaLib; crTouch(); crRenderExView(); }
-function crSchPlay(t) { const L = crSchHolder(t).schemaLib; if (L) schPlayerOpenData(L.name, L.drawings); }
+function crSchPlay(t, n) { const L = crSchHolder(t).schemaLib; if (L) schPlayerOpenData(n ? L.name + ' · ' + schSitLabel(schSits(L.drawings)[n - 1] || { n: n }) : L.name, n ? crSchView(L, n).drawings : L.drawings); }
 function crSchEdit(t) {
   const h = crSchHolder(t), L = h.schemaLib; if (!L) return;
   schEnsure();

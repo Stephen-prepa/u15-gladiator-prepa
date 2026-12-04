@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z107 (02/12/2026)
+// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z113 (04/12/2026)
 // ----- Outils (barre du bas) -----
 // Barre d'outils à plat sur 2 lignes (le plus utile en premier, à gauche). Ce qui ne tient pas dans 2 lignes passe sous « Plus ».
 const SCH_TOOL_ORDER = ['PLAYER', 'DEFENDER', '@def', 'BALL', 'DISC', '@slalom', 'MOVE', 'PASS', 'PASS2', 'SHOT', 'select', 'multi', 'RUN', 'GOALKEEPER', 'SCREEN', 'CONE', 'POLE', 'HOOP', 'HURDLE', 'LADDER', 'POPUP_GOAL', 'ZONE_RECT', 'TEXT', 'ZONE_CIRCLE', 'BALLOON', 'BALL_BOX', 'DUMMY', 'MAT', 'BENCH', 'BOX', 'RECT', '@att', 'pan', 'PEN', 'ERASER'];
@@ -921,6 +921,43 @@ function schDupCur() {
   const nm = String(ex.name || 'Schéma'), r = schRec({ id: schUuid(), name: (/\(copie\)\s*$/i.test(nm) ? nm : nm + ' (copie)').slice(0, 120), drawings: JSON.parse(JSON.stringify(ex.drawings)), kind: ex.kind, theme: ex.theme, desc: ex.desc, statut: 'brouillon', dirty: true });
   schUserEx.push(r); schRebuild(); schUserSave(); schUi.draft = true; schUi.ex = schDemo.indexOf(r); schUi.step = 0; schEditorOpen(schUi.ex);
 }
+// z113 : regrouper plusieurs schémas (une situation chacun) en un seul schéma à plusieurs situations
+let schMg = null;
+function schMergeUi() {
+  schEnsure(); schMergeClose(); schMg = { sel: [], el: null };
+  const el = document.createElement('div'); el.id = 'sch-merge'; el.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99960;background:rgba(10,22,40,0.9);display:flex;flex-direction:column;padding:12px;padding-top:max(12px,env(safe-area-inset-top));font-family:Arial,sans-serif;color:#fff;';
+  document.documentElement.appendChild(el); schMg.el = el; schMergeRender();
+}
+function schMergeClose() { if (schMg && schMg.el) schMg.el.remove(); schMg = null; }
+function schMergeTog(id) { if (!schMg) return; const i = schMg.sel.indexOf(id); if (i >= 0) schMg.sel.splice(i, 1); else schMg.sel.push(id); schMergeRender(); }
+function schMergeRender() {
+  if (!schMg) return; const el = schMg.el, keep = el.querySelector('.mg-list'), st = keep ? keep.scrollTop : 0;
+  const list = schUserEx.filter(x => !x.deleted && x.drawings.length).slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr'));
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;"><b style="font-size:17px;flex:1;">Regrouper des schémas</b><button type="button" onclick="schMergeClose()" aria-label="Fermer" style="background:none;border:0;color:#fff;font-size:22px;">✕</button></div>`
+    + `<div style="font-size:12px;color:#8FA3BF;margin:4px 0 8px;">Touche les schémas dans l'ordre des situations (1, 2, 3…). Chacun devient une situation du nouveau schéma.</div>`
+    + `<div class="mg-list" style="flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start;">${list.map(x => { const k = schMg.sel.indexOf(x.id); return `<button type="button" onclick="schMergeTog('${x.id}')" style="text-align:left;border:2px solid ${k >= 0 ? '#F5C400' : 'rgba(255,255,255,0.15)'};background:${k >= 0 ? 'rgba(245,196,0,0.12)' : 'rgba(255,255,255,0.05)'};color:#fff;border-radius:10px;padding:6px;position:relative;cursor:pointer;"><span style="display:block;background:#fff;border-radius:6px;">${schDrawingSvg(x.drawings[0], { showBallStart: false })}</span><span style="display:block;font-size:12px;font-weight:700;margin-top:4px;">${schEsc(x.name)}</span><span style="font-size:11px;color:#8FA3BF;">${x.drawings.length} étape${x.drawings.length > 1 ? 's' : ''}</span>${k >= 0 ? `<b style="position:absolute;top:6px;right:6px;background:#F5C400;color:#111;border-radius:12px;min-width:24px;text-align:center;padding:2px 6px;">${k + 1}</b>` : ''}</button>`; }).join('')}</div>`
+    + `<div style="padding-top:10px;display:flex;gap:8px;"><button type="button" onclick="schMergeClose()" style="flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:none;color:#fff;font-weight:700;">Annuler</button><button type="button" onclick="schMergeGo()" ${schMg.sel.length < 2 ? 'disabled' : ''} style="flex:2;padding:12px;border-radius:10px;border:0;background:#F5C400;color:#111;font-weight:800;${schMg.sel.length < 2 ? 'opacity:.4;' : ''}">Regrouper ${schMg.sel.length >= 2 ? schMg.sel.length + ' schémas' : '(choisis-en au moins 2)'}</button></div>`;
+  const k2 = el.querySelector('.mg-list'); if (k2) k2.scrollTop = st;
+}
+function schMergeGo() {
+  if (!schMg || schMg.sel.length < 2) return;
+  const src = schMg.sel.map(id => schUserEx.find(r => r.id === id && !r.deleted)).filter(Boolean); if (src.length < 2) return;
+  const nm0 = prompt('Nom du schéma regroupé :', String(src[0].name || 'Schéma').replace(/\s*\(copie\)\s*$/i, '')); if (nm0 === null) return;
+  const out = []; let off = 0;
+  src.forEach(r => {
+    const mx = Math.max.apply(null, r.drawings.map(schSitOf));
+    r.drawings.forEach(d => { const c = schEdCloneDrawing(d); c.sit = off + schSitOf(d); if (!c.sitName && schSitOf(d) === 1 && mx === 1) c.sitName = String(r.name || '').replace(/\s*\(copie\)\s*$/i, '').slice(0, 40); out.push(c); });
+    off += mx;
+  });
+  out.forEach(d => { if (d.sit === 1) delete d.sit; });
+  const rec = schRec({ id: schUuid(), name: nm0.trim() || 'Schéma regroupé', drawings: out, kind: src[0].kind, theme: src[0].theme, desc: src[0].desc, statut: 'brouillon', dirty: true });
+  schUserEx.push(rec); schRebuild(); schUserSave();
+  const n = src.length;
+  if (confirm('Le schéma regroupé « ' + rec.name + ' » (' + n + ' situations) est créé dans tes brouillons.\n\nSupprimer aussi les ' + n + ' anciens schémas ? (Ils disparaissent aussi chez les autres coachs. Annuler = les garder.)')) {
+    src.forEach(r => { r.deleted = true; schMarkDirty(r); }); schUserSave(); schRebuild();
+  }
+  schMergeClose(); schUi.draft = true; schUi.ex = Math.max(0, schDemo.indexOf(rec)); schUi.step = 0; schRenderDemo(); schSyncSoon(300);
+}
 function schSetDraft(v) { schUi.draft = !!v; schRenderDemo(); }
 function schDelCur() {
   const ex = schDemo[schUi.ex]; if (!ex || !ex.user) return;
@@ -967,9 +1004,9 @@ function schRenderDemo() {
   const pubBtns = isDraft ? '' : `<button type="button" class="sch-play alt" onclick="ejcPubSchema(${schUi.ex})">${ejcIsPublished(ex) ? '🔄 Republier (mettre à jour)' : '📢 Publier aux joueurs'}</button>${ejcIsPublished(ex) ? `<button type="button" class="sch-play alt" onclick="ejcUnpubSchema(${schUi.ex})">🚫 Dépublier</button>` : ''}`;
   const fold = `<button type="button" class="sch-fold${schUi.open ? ' open' : ''}" aria-expanded="${schUi.open ? 'true' : 'false'}" onclick="schToggleFolder()"><span class="sch-fold-i">${schUi.open ? '📂' : '📁'}</span><span class="sch-fold-t"><span><b>Mes schémas</b> <small>(${schDemo.length - nDraft}${nDraft ? ' · ' + nDraft + ' brouillon' + (nDraft > 1 ? 's' : '') : ''})</small></span><span class="sch-fold-c">${schEsc(ex.name)}</span></span><span class="sch-fold-a">${schUi.open ? '▴' : '▾'}</span></button>`;
   box.innerHTML = fold + (!schUi.open ? '' : `<div class="sch-bar">${btn(!schUi.draft, 'schSetDraft(false)', 'Bibliothèque')}${btn(schUi.draft, 'schSetDraft(true)', '📝 Mes brouillons (' + nDraft + ')')}</div>${schKindTiles()}<div class="sch-bar sch-filt"><select class="sch-fsel" aria-label="Filtrer par thème" onchange="schSetFilter('ft',this.value)">${opts(SCH_THEMES, schUi.ft, 'Tous les thèmes')}</select><select class="sch-fsel" aria-label="Filtrer par publication" onchange="schSetFilter('fp',this.value)"><option value="">Publiés ou non</option><option value="pub" ${schUi.fp === 'pub' ? 'selected' : ''}>📢 Publiés aux joueurs</option><option value="nopub" ${schUi.fp === 'nopub' ? 'selected' : ''}>Non publiés</option></select><input id="sch-q" class="sch-fq" type="search" placeholder="Rechercher…" value="${schEsc(schUi.q || '')}" oninput="schSetQuery(this.value)" aria-label="Rechercher un schéma"><span class="sch-fn">${nMatch} / ${schDemo.length}</span></div>`
-    + `<div class="sch-bar"><button type="button" class="sch-play alt" onclick="schNewExAsk()">＋ Nouvel exercice</button></div>`
-    + `<div class="sch-grid" id="sch-grid">${shown.map(([e, i]) => { const n = (e.drawings || []).length, tg = schTagText(e); return `<button type="button" class="sch-gc ${i === schUi.ex ? 'on' : ''}" onclick="schSet('ex',${i})"><span class="sch-gt">${n ? schDrawingSvg(e.drawings[0], { showBallStart: false }) : ''}</span><span class="sch-gn">${e.user ? '✎ ' : ''}${schEsc(e.name)}</span><span class="sch-gm">${e.statut === 'brouillon' ? '<em>📝 brouillon</em>' : ''}${typeof ejcIsPublished === 'function' && ejcIsPublished(e) ? '<em>📢 publié</em>' : ''}${tg ? `<em>${schEsc(tg)}</em>` : ''}<em>${n} étape${n > 1 ? 's' : ''}</em></span></button>`; }).join('') || '<span>Aucun schéma ne correspond.</span>'}</div>`)
-    + (schUi.open ? '' : (ex.drawings.length > 1 ? `<div class="sch-bar">${ex.drawings.map((x, i) => btn(i === schUi.step, `schSet('step',${i})`, schEsc(x.title))).join('')}</div>` : '')
+    + `<div class="sch-bar"><button type="button" class="sch-play alt" onclick="schNewExAsk()">＋ Nouvel exercice</button><button type="button" class="sch-play alt" onclick="schMergeUi()">🔀 Regrouper des schémas</button></div>`
+    + `<div class="sch-grid" id="sch-grid">${shown.map(([e, i]) => { const n = (e.drawings || []).length, tg = schTagText(e); return `<button type="button" class="sch-gc ${i === schUi.ex ? 'on' : ''}" onclick="schSet('ex',${i})"><span class="sch-gt">${n ? schDrawingSvg(e.drawings[0], { showBallStart: false }) : ''}</span><span class="sch-gn">${e.user ? '✎ ' : ''}${schEsc(e.name)}</span><span class="sch-gm">${e.statut === 'brouillon' ? '<em>📝 brouillon</em>' : ''}${typeof ejcIsPublished === 'function' && ejcIsPublished(e) ? '<em>📢 publié</em>' : ''}${tg ? `<em>${schEsc(tg)}</em>` : ''}${schSits(e.drawings).length > 1 ? `<em>🔀 ${schSits(e.drawings).length} situations</em>` : ''}<em>${n} étape${n > 1 ? 's' : ''}</em></span></button>`; }).join('') || '<span>Aucun schéma ne correspond.</span>'}</div>`)
+    + (schUi.open ? '' : (ex.drawings.length > 1 ? `<div class="sch-bar">${ex.drawings.map((x, i) => btn(i === schUi.step, `schSet('step',${i})`, (schSits(ex.drawings).length > 1 ? 'S' + schSitOf(x) + ' · ' : '') + schEsc(x.title))).join('')}</div>` : '')
     + `<label class="sch-chk"><input type="checkbox" ${schUi.ball ? 'checked' : ''} onchange="schSet('ball',this.checked)"> Afficher le départ du ballon</label>`
     + `<div class="sch-bar"><span id="sch-sync" class="sch-sync">${schSyncLabel(false)}</span><button type="button" class="sch-chip" onclick="schSyncAll()">↻ Synchroniser</button></div>`
     + `<div class="sch-bar"><button type="button" class="sch-play" onclick="schPlayerOpen(${schUi.ex})">▶ Animer l'enchaînement</button><button type="button" class="sch-play alt" onclick="schShareCur(this)">📤 Partager (GIF)</button>${pubBtns}${isDraft ? `<button type="button" class="sch-play" onclick="schClassUi('validate', schDemo[schUi.ex])">✅ Valider</button>` : ''}<button type="button" class="sch-play alt" onclick="schEditCur()">${ex.user ? (isDraft ? '✏️ Modifier' : '✏️ Modifier l\'original') : '✏️ Copier et modifier'}</button>${ex.user ? '<button type="button" class="sch-play alt" onclick="schDupCur()">⧉ Dupliquer</button>' : ''}<button type="button" class="sch-play alt" onclick="schNewExAsk()">＋ Nouvel exercice</button>${ex.user ? '<button type="button" class="sch-play alt" onclick="schDelCur()">🗑 Supprimer</button>' : ''}</div>`

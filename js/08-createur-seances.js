@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z112 (03/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z113 (04/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -656,7 +656,7 @@ function crExChips(x) {
   if (crTxt(x.space)) ch('📏 ' + crEsc(x.space));
   const eq = crEquipText(crNormEquip(x.equipment).concat(parseInt(x.balls, 10) > 0 ? [{ name: 'Ballons', qty: parseInt(x.balls, 10) }] : [])); if (eq) ch('🏐 ' + crEsc(eq.length > 46 ? eq.slice(0, 44) + '…' : eq));
   if (kd === 'renfo') ch(crEsc(crKindMeta(x)), 'cnt');
-  const nSt = x.schemaLib && x.schemaLib.drawings ? x.schemaLib.drawings.length : 0; if (nSt) ch('📐 ' + nSt + ' étape' + (nSt > 1 ? 's' : ''), 'cnt');
+  const nSt = x.schemaLib && x.schemaLib.drawings ? crSchView(x.schemaLib, 1).drawings.length : 0; if (nSt) ch('📐 ' + nSt + ' étape' + (nSt > 1 ? 's' : ''), 'cnt');
   const nc = nb(x.items && x.items.consignes); if (nc) ch(nc + ' consigne' + (nc > 1 ? 's' : ''), 'cnt');
   if (kd === 'jeu') { const nr = nb(x.items && x.items.regles); if (nr) ch(nr + ' règle' + (nr > 1 ? 's' : ''), 'cnt'); }
   const ne = crEvoList(x).length; if (ne) ch(ne + ' évolution' + (ne > 1 ? 's' : ''), 'cnt');
@@ -991,7 +991,7 @@ function crLectSec(s) { const S = crLect; if (!S) return; crLectRfStop(); crLect
 function crLectStep(i) { const S = crLect; if (!S) return; S.step = i; crLectRender(); }
 function crLectToc() { const S = crLect; if (!S) return; S.toc = !S.toc; crLectRender(); }
 // Lecture directe dans le schéma (sans changer d'écran) : toute la séquence d'un trait, sans pause ni étapes ; on peut la rejouer à volonté ou la mettre en boucle
-function crLectCurL() { const S = crLect; if (!S) return null; const x = S.items[S.k].x; return S.sec === 'gb' ? (x.gb || {}).schemaLib : x.schemaLib; }
+function crLectCurL() { const S = crLect; if (!S) return null; const x = S.items[S.k].x; return S.sec === 'gb' ? (x.gb || {}).schemaLib : crSchView(x.schemaLib, 1); }
 function crLectLoopOn() { try { return localStorage.getItem('crLectLoop') === '1'; } catch (e) { return false; } }
 function crLectAnimStop() { const S = crLect; if (S && S.anim) { cancelAnimationFrame(S.anim.raf); S.anim = null; } }
 function crLectAnim() {
@@ -1099,7 +1099,7 @@ function crLectRender() {
     const chipsR = rows.filter(r => !r[2]), bigR = rows.filter(r => r[2]);
     const disp = rows.length ? `<section class="crl-sec crl-disp"><h3>Dispositif</h3>${chipsR.length ? `<div class="crl-chips">${chipsR.map(r => `<span><b>${r[0]}</b> ${crEsc(r[1])}</span>`).join('')}</div>` : ''}${bigR.length ? `<dl>${bigR.map(r => `<div class="hl"><dt>${r[0]}</dt><dd>${crEsc(r[1]).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>` : ''}</section>` : '';
     const evs = crEvoList(x);
-    const evo = (on('evolutions') && evs.length) ? `<section class="crl-sec"><h3>Évolutions</h3><ul>${evs.map((e, i) => `<li><span class="crl-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b> ' : ''}${crEsc(e.text || '').replace(/\n/g, '<br>')}${crEvoExtra(e)}</li>`).join('')}</ul></section>` : '';
+    const evo = (on('evolutions') && evs.length) ? `<section class="crl-sec"><h3>Évolutions</h3><ul>${evs.map((e, i) => `<li><span class="crl-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b> ' : ''}${crEsc(e.text || '').replace(/\n/g, '<br>')}${crEvoExtra(e, x)}</li>`).join('')}</ul></section>` : '';
     const L1 = (k, t, o) => on(k) ? crLectList(nm(k, t), crLectItems(x, k), o) : '';
     const rfR = kd === 'renfo' ? crNormRenfo(x.renfo) : null;
     const rfTxt = (rfR && rfR.format === 'circuit' && rfR.moves.length) ? `<section class="crl-sec"><h3>Circuit</h3><p>Travail <b>${rfR.circuit.work} s</b> · repos <b>${rfR.circuit.rest} s</b> · <b>${rfR.circuit.rounds} tour${rfR.circuit.rounds > 1 ? 's' : ''}</b>${rfR.circuit.rounds > 1 && rfR.circuit.between ? ` (${rfR.circuit.between} s entre les tours)` : ''}<br>Durée ≈ <b>${crRfDurText(crRfCircuitSec(rfR))}</b></p><ol>${rfR.moves.map((m, i) => `<li>${crEsc(m.name || 'Station ' + (i + 1))}</li>`).join('')}</ol></section>` : '';

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z112 (03/12/2026)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z113 (04/12/2026)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -372,7 +372,7 @@ function crFicheEx(x, num, bname, bi, ei, live) {
   const on = crSecOn, nm = (k, d) => (crSecDefs().find(t => t.k === k) || {}).label || d;
   const grp = k => crFicheList(nm(k, k), (I[k] || []).map((it, i) => ({ it, i, g: crSubs(k).findIndex(z => z.id === crSubOf(k, it)) })).sort((a, b) => (a.g < 0 ? 99 : a.g) - (b.g < 0 ? 99 : b.g) || a.i - b.i).map(o => ({ ...o.it, tag: crSubName(k, o.it) })));
   const animBtn = (key, name, L) => { if (!crSchAnimOk(L)) return ''; crFicheAnimMap[key] = { name, drawings: L.drawings }; return `<button type="button" class="cr-fx-anim no-print" onclick="crFicheAnim('${key}')">▶ Animer l'enchaînement</button>`; };
-  const evo = (on('evolutions') && crEvoList(x).length) ? `<div class="cr-fx-list"><h4>Évolutions</h4><ul>${crEvoList(x).map((e, i) => `<li><span class="cr-fx-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b>' : ''}${crTxt(e.title) && crTxt(e.text) ? ' — ' : ''}${crEsc(e.text).replace(/\n/g, '<br>')}${crEvoExtra(e)}</li>`).join('')}</ul></div>` : '';
+  const evo = (on('evolutions') && crEvoList(x).length) ? `<div class="cr-fx-list"><h4>Évolutions</h4><ul>${crEvoList(x).map((e, i) => `<li><span class="cr-fx-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b>' : ''}${crTxt(e.title) && crTxt(e.text) ? ' — ' : ''}${crEsc(e.text).replace(/\n/g, '<br>')}${crEvoExtra(e, x)}</li>`).join('')}</ul></div>` : '';
   const customs = crCfgGet().custom.filter(c => on(c.k)).map(c => row(grp(c.k), '')).join('');
   const lists = (jeu ? row(crFicheList('Règles du jeu', I.regles, { num: true }), '') : '') + (on('besoins') ? row(grp('besoins'), '') : '') + (on('fonctionnement') ? row(grp('fonctionnement'), '') : '')
     + (on('comportements') ? row(grp('comportements'), '') : '') + (on('reussite') ? row(grp('reussite'), '') : '') + row(evo, '') + customs
@@ -389,7 +389,7 @@ function crFicheEx(x, num, bname, bi, ei, live) {
       + `<div class="cr-fiche-body">${g.schemaLib ? `<div>${animBtn(x.id + '-gb', (x.name || 'Exercice') + ' · GB', g.schemaLib)}${crFicheSchemaLib(g.schemaLib)}</div>` : ''}<div>${row(crFicheList('Consignes GB', g.instructions), '')}${row(crFicheList('Critères de réussite GB', g.success), '')}${geq ? `<div class="cr-fx-gbe">Matériel GB : ${crEsc(geq)}</div>` : ''}</div></div></div>`;
   }
   const vids = x.videos.map(v => `<div style="margin-top:4px;word-break:break-all;">▶ ${crEsc(v.title || '')} <a href="${crEsc(v.url)}">${crEsc(v.url)}</a></div>`).join('');
-  const L = kd === 'renfo' ? null : x.schemaLib, multi = !!(L && L.drawings.length > 1);
+  const L = kd === 'renfo' ? null : crSchView(x.schemaLib, 1), multi = !!(L && L.drawings.length > 1);
   const figs = kd === 'renfo' ? '' : (L ? animBtn(x.id, x.name || 'Exercice', L) + crFicheSchemaLib(L) : crFicheSchema(x.schema));
   const factsBox = facts ? `<dl class="cr-fx-facts${multi ? ' wide' : ''}">${facts}</dl>` : '';
   const top = multi ? `<div>${figs}</div>${factsBox ? `<div style="margin-top:10px;">${factsBox}</div>` : ''}`

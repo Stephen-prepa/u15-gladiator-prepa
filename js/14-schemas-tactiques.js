@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/14-schemas-tactiques.js — dernière modification : version z95 (27/11/2026)
+// Prépa U15 HBCCS — js/14-schemas-tactiques.js — dernière modification : version z113 (04/12/2026)
 // ===================== SCHÉMAS TACTIQUES (module) =====================
 // Étape 1 : modèle de données + rendu SVG en lecture seule. Unités : mètres (terrain de handball 40 × 20 m).
 // Drawing : { id, title, view:'half'|'full'|'goal'|'free', elements:[Element], updatedAt, validatedAt, variant ('B', 'C'… : variante de l'étape qui précède), ballPlay (id du ballon joué dans l'étape, si plusieurs ballons) }
@@ -88,10 +88,19 @@ function schNormDrawing(d) {
   d = d && typeof d === 'object' ? d : {};
   const o = { id: d.id || schUid(), title: d.title || 'Étape 1', view: SCH_VIEWS[d.view] ? d.view : 'half', elements: (Array.isArray(d.elements) ? d.elements : []).map(schNormElement), updatedAt: d.updatedAt || null, validatedAt: d.validatedAt || null };
   if (/^[A-Z]$/.test(d.variant || '')) o.variant = d.variant;
+  { const st = Math.round(Number(d.sit)); if (st >= 2 && st <= 40) o.sit = st; if (typeof d.sitName === 'string' && d.sitName.trim()) o.sitName = d.sitName.trim().slice(0, 40); } // z113 : situation (évolution) d'un schéma ; absent = situation 1
   if (typeof d.ballPlay === 'string' && d.ballPlay) o.ballPlay = d.ballPlay; // ballon joué dans cette étape (identifiant d'un ballon) ; absent = automatique
   return o;
 }
 function schNormDrawings(arr) { return (Array.isArray(arr) ? arr : []).map(schNormDrawing); }
+// z113 : un schéma peut contenir plusieurs « situations » (1 = à vide, 2 = avec 1 défenseur…). Chaque étape porte d.sit (absent = 1) ; les étapes d'une situation se suivent.
+function schSitOf(d) { return d && d.sit >= 2 ? d.sit : 1; }
+function schSits(dr) {
+  const out = []; (dr || []).forEach((d, i) => { const v = schSitOf(d), l = out[out.length - 1]; if (l && l.val === v) { l.to = i; if (!l.name && d.sitName) l.name = d.sitName; } else out.push({ n: out.length + 1, val: v, name: d.sitName || '', from: i, to: i }); });
+  return out;
+}
+function schSitLabel(g) { return 'Situation ' + g.n + (g.name ? ' · ' + g.name : ''); }
+function schSitSlice(dr, n) { const g = schSits(dr)[n - 1]; return g ? dr.slice(g.from, g.to + 1) : (dr || []); }
 
 // ----- Logique de rattachement (joueur d'une action, porteur du ballon, receveur d'une passe) -----
 function schDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }

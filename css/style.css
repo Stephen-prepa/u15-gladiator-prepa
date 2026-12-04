@@ -1990,3 +1990,8 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .cr-evo-add{border-left:3px solid var(--jaune);padding:2px 8px;margin:6px 0;}
 .cr-evo-add ul{margin:2px 0 0 16px;padding:0;}
 .cr-evo-keep{font-size:11px;color:var(--gris-texte);margin-top:4px;}
+/* z113 : situations dans l'éditeur de schémas */
+.sche .sche-sits{flex:0 0 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:4px;border-bottom:1px dashed var(--s-line);margin-bottom:2px;}
+.sche .sche-b.sit{background:#e8eef6;}
+.sche .sche-b.sit.on{background:var(--jaune);color:var(--noir);}
+.cr-evo .cr-fig figcaption{color:var(--blanc);}

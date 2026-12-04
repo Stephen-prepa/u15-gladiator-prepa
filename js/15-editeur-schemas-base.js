@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z104 (02/12/2026)
+// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z113 (04/12/2026)
 // ===================== ÉDITEUR =====================
 // Superposition plein écran (ajoutée à <html>, comme le lecteur). Les exercices créés ici sont gardés sur l'appareil (localStorage) en attendant la sauvegarde Supabase (étape 4).
 const SCH_GROUPS = [
@@ -296,8 +296,8 @@ function schPropagate(i, oldD, newD, D) {
   if (!newD.variant) { // variantes : elles repartent du même point de départ que l'étape de base
     for (let j = i + 1; D[j] && D[j].variant; j++) { const b = JSON.parse(JSON.stringify(D[j])); if (schPropApply(D, j, schStartMap(oldD), schStartMap(newD))) n += 1 + schPropagate(j, b, JSON.parse(JSON.stringify(D[j])), D); }
   }
-  const j = i + 1; // étape suivante : elle repart de la position finale de celle-ci
-  if (D[j] && !D[j].variant) { const b = JSON.parse(JSON.stringify(D[j])); if (schPropApply(D, j, schEndMap(oldD), schEndMap(newD))) n += 1 + schPropagate(j, b, JSON.parse(JSON.stringify(D[j])), D); }
+  const j = i + 1; // étape suivante : elle repart de la position finale de celle-ci (sauf si c'est le début d'une autre situation)
+  if (D[j] && !D[j].variant && schSitOf(D[j]) === schSitOf(D[i])) { const b = JSON.parse(JSON.stringify(D[j])); if (schPropApply(D, j, schEndMap(oldD), schEndMap(newD))) n += 1 + schPropagate(j, b, JSON.parse(JSON.stringify(D[j])), D); }
   return n;
 }
 function schEdSyncSteps() {
@@ -486,11 +486,13 @@ function schEdKey(e) {
 function schEdBar() {
   const S = schEd, bar = S.el.querySelector('#sche-bar'), d = schEdD(), ex = S.ex, sl = bar.scrollLeft;
   const roomy = innerWidth >= 1000; // assez large pour un bouton ✎ en plus ; sinon on touche l'étape active pour la renommer
+  const sits = schSits(ex.drawings), curSit = schSitOf(d), curG = sits.find(g => g.val === curSit) || sits[0];
   const narrow = innerWidth < 600, stl = x => narrow ? (/^Étape( \d+)?( – variante [A-Z])?$/.test(x.title) ? schEsc(x.title).replace(/^Étape\s*/, '').replace(/\s*–\s*variante\s+([A-Z])$/, '$1') || '1' : schEsc(x.title.length > 9 ? x.title.slice(0, 8) + '…' : x.title)) : schEsc(x.title);
   const b = (fn, label, extra, title) => `<button type="button" class="sche-b ${extra || ''}" onclick="${fn}" ${title ? `aria-label="${title}" title="${title}"` : ''}>${label}</button>`;
-  bar.innerHTML = b('schEdUndo()', '↶', S.undo.length ? '' : 'dis', 'Annuler') + b('schEdRedo()', '↷', S.redo.length ? '' : 'dis', 'Rétablir')
-    + ex.drawings.map((x, i) => b(!roomy && i === S.k ? `schEdRenameStep(${i})` : `schEdGo(${i})`, (schEdIsValid(x) ? '✓ ' : '') + stl(x), (i === S.k ? 'on' : '') + '" data-step="' + i, narrow ? 'Étape ' + stl(x) : (!roomy && i === S.k ? 'Touche encore pour renommer' : ''))).join('')
-    + b('schEdNextAsk()', '➜ Suivante', 'acc', 'Étape suivante : continuer l\'action, copier cette étape ou partir d\'une planche vierge') + b(`schPlayerOpen(${schDemo.indexOf(ex)},schEd.k)`, '▶ Animer', 'acc')
+  const sitRow = `<div class="sche-sits">${sits.length > 1 ? sits.map(g => b(`schEdGo(${g.from})`, schEsc(narrow ? 'S' + g.n : schSitLabel(g)), 'sit' + (g === curG ? ' on' : ''), schSitLabel(g))).join('') : ''}${b('schEdSitNew()', '＋ Faire évoluer', 'acc', 'Créer la situation suivante : une copie de celle-ci à faire évoluer (ajouter des défenseurs…), dans le même schéma')}${b('schEdSitRename()', '✎', '', 'Nommer cette situation')}${sits.length > 1 ? b('schEdSitDel()', '🗑', '', 'Supprimer cette situation') : ''}</div>`;
+  bar.innerHTML = sitRow + b('schEdUndo()', '↶', S.undo.length ? '' : 'dis', 'Annuler') + b('schEdRedo()', '↷', S.redo.length ? '' : 'dis', 'Rétablir')
+    + ex.drawings.map((x, i) => schSitOf(x) !== curSit ? '' : b(!roomy && i === S.k ? `schEdRenameStep(${i})` : `schEdGo(${i})`, (schEdIsValid(x) ? '✓ ' : '') + stl(x), (i === S.k ? 'on' : '') + '" data-step="' + i, narrow ? 'Étape ' + stl(x) : (!roomy && i === S.k ? 'Touche encore pour renommer' : ''))).join('')
+    + b('schEdNextAsk()', '➜ Suivante', 'acc', 'Étape suivante : continuer l\'action, copier cette étape ou partir d\'une planche vierge') + (sits.length > 1 ? b('schEdPlaySit()', '▶ Animer', 'acc', 'Animer cette situation') + b(`schPlayerOpen(${schDemo.indexOf(ex)},0)`, '▶ Toutes', 'acc', 'Animer toutes les situations à la suite') : b(`schPlayerOpen(${schDemo.indexOf(ex)},schEd.k)`, '▶ Animer', 'acc'))
     + b('schEdTraceToggle()', '✍', S.trace ? 'on' : '', S.trace ? 'Tracer en déplaçant : activé (glisser un joueur dessine sa flèche)' : 'Tracer en déplaçant : désactivé (glisser un joueur le déplace)')
     + b('schEdValidate()', narrow ? '✓' : (schEdIsValid(d) ? '✓ Validée' : '✓ Valider'), schEdIsValid(d) ? 'on' : '', 'Valider l\'étape') + (!roomy ? '' : b('schEdRenameStep()', '✎', '', 'Renommer l\'étape (ou une variante)')) + b('schEdDupStep()', '⧉', '', 'Dupliquer l\'étape') + b('schEdDelStep()', '🗑', '', 'Supprimer l\'étape')
     + `<select class="sche-sel" onchange="schEdView(this.value)" aria-label="Terrain">${SCH_VIEW_KEYS.map(k => `<option value="${k}" ${schViewParse(d.view).base === k ? 'selected' : ''}>${SCH_VIEWS[k].name}${!narrow && schViewParse(d.view).base === k && schViewParse(d.view).rot ? ' ↻' + schViewParse(d.view).rot + '°' : ''}</option>`).join('')}${narrow ? '<option value="@rotR">↻ 90° droite</option><option value="@rotL">↺ 90° gauche</option>' : ''}</select>`
@@ -550,13 +552,47 @@ function schEdBarDragInit() {
   bar.addEventListener('dblclick', ev => { const b = ev.target.closest && ev.target.closest('[data-step]'); if (b) { ev.preventDefault(); schEdRenameStep(+b.dataset.step); } });
   bar.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('[data-step]')) ev.preventDefault(); });
 }
+// ----- z113 : situations (évolutions) dans un même schéma -----
+function schEdSitCur() { const D = schEd.ex.drawings; return schSits(D).find(g => g.val === schSitOf(D[schEd.k])) || null; }
+function schEdCloneDrawing(d) {
+  const c = schNormDrawing(JSON.parse(JSON.stringify(d))); c.id = schUid(); c.validatedAt = null; c.updatedAt = null; const map = {};
+  c.elements.forEach(e => { const id = schUid(); map[e.id] = id; e.id = id; });
+  c.elements.forEach(e => { ['fromElementId', 'toElementId', 'ballId', 'holderId'].forEach(k => { if (e[k] && e[k] !== '-') { if (map[e[k]]) e[k] = map[e[k]]; else delete e[k]; } }); });
+  if (c.ballPlay) { if (map[c.ballPlay]) c.ballPlay = map[c.ballPlay]; else delete c.ballPlay; }
+  return schNormDrawing(c);
+}
+function schEdSitNew() {
+  const S = schEd, D = S.ex.drawings, g = schEdSitCur(); if (!g || !S.el.querySelector('#sche-bar')) return;
+  const nm = prompt('Nom de la nouvelle situation (ex. Avec 1 défenseur) — laisse vide pour « Situation ' + (schSits(D).length + 1) + ' »', ''); if (nm === null) return;
+  schEdPush();
+  const mx = Math.max.apply(null, D.map(schSitOf)), made = D.slice(g.from, g.to + 1).map(d => { const c = schEdCloneDrawing(d); c.sit = mx + 1; if (nm.trim()) c.sitName = nm.trim().slice(0, 40); else delete c.sitName; return c; });
+  if (made[0]) delete made[0].variant;
+  D.splice(g.to + 1, 0, ...made); schEdRetitle(); S.k = g.to + 1; S.sel = null; schEdMultiSet([]); S.vb = schEdBaseVb(); schEdBar(); schEdChanged(true);
+  schEdToast('Situation ' + schSits(D).length + ' créée : c\'est une copie de la précédente, ajoute tes défenseurs');
+}
+function schEdSitRename() {
+  const S = schEd, D = S.ex.drawings, g = schEdSitCur(); if (!g) return;
+  const v = prompt('Nom de la situation ' + g.n + ' (ex. Sans défenseur) — laisse vide pour aucun nom', g.name || ''); if (v === null) return;
+  schEdPush(); for (let i = g.from; i <= g.to; i++) { if (v.trim()) D[i].sitName = v.trim().slice(0, 40); else delete D[i].sitName; }
+  schEdBar(); schEdChanged(true);
+}
+function schEdSitDel() {
+  const S = schEd, D = S.ex.drawings, g = schEdSitCur(), all = schSits(D); if (!g) return;
+  if (all.length < 2) { schEdToast('Il faut garder au moins une situation'); return; }
+  if (!confirm('Supprimer la « ' + schSitLabel(g) + ' » et ses ' + (g.to - g.from + 1) + ' étape' + (g.to > g.from ? 's' : '') + ' ?')) return;
+  schEdPush(); D.splice(g.from, g.to - g.from + 1); schEdRetitle(); S.k = Math.max(0, Math.min(g.from - 1, D.length - 1)); S.sel = null; schEdMultiSet([]); S.vb = schEdBaseVb(); schEdBar(); schEdChanged(true);
+}
+function schEdPlaySit() { const S = schEd, g = schEdSitCur(); if (!g) return; schPlayerOpenData(S.ex.name + ' · ' + schSitLabel(g), S.ex.drawings.slice(g.from, g.to + 1), S.k - g.from); }
 function schEdGo(i) { const S = schEd; if (i < 0 || i >= S.ex.drawings.length) return; S.k = i; S.sel = null; S.vb = schEdBaseVb(); schEdBar(); schEdDraw(); schEdWarn(); schEdPanel(); }
 // Numérotation : les étapes « de base » se numérotent 1, 2, 3… ; une variante (d.variant) se rattache à l'étape de base qui la précède (Étape 3 – variante B, C…)
 function schEdRetitle() {
-  let n = 0, vi = 0;
-  schEd.ex.drawings.forEach((d, i) => {
+  const D = schEd.ex.drawings; let n = 0, vi = 0, sn = 0, pv = null;
+  const runs = D.map(d => { const v = schSitOf(d); if (pv === null || v !== pv) sn++; pv = v; return sn; }); // numéro de situation : une série d'étapes qui se suivent
+  D.forEach((d, i) => { if (runs[i] > 1) d.sit = runs[i]; else { delete d.sit; delete d.sitName; } });
+  D.forEach((d, i) => {
+    const first = i === 0 || runs[i] !== runs[i - 1]; if (first) { n = 0; vi = 0; }
     const auto = /^Étape( \d+)?( – variante [A-Z])?$/.test(d.title);
-    if (d.variant && i > 0) { vi++; d.variant = String.fromCharCode(65 + Math.min(vi, 25)); if (auto) d.title = 'Étape ' + n + ' – variante ' + d.variant; else if (/ – variante [A-Z]$/.test(d.title)) d.title = d.title.replace(/ – variante [A-Z]$/, ' – variante ' + d.variant); }
+    if (d.variant && !first) { vi++; d.variant = String.fromCharCode(65 + Math.min(vi, 25)); if (auto) d.title = 'Étape ' + n + ' – variante ' + d.variant; else if (/ – variante [A-Z]$/.test(d.title)) d.title = d.title.replace(/ – variante [A-Z]$/, ' – variante ' + d.variant); }
     else { delete d.variant; n++; vi = 0; if (auto) d.title = 'Étape ' + n; else d.title = d.title.replace(/ – variante [A-Z]$/, ''); }
   });
 }
@@ -582,7 +618,7 @@ function schEdVariantUi() {
   const cur = o.querySelector('.sche-ask-b.cur'); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
 }
 function schEdAddStep() {
-  const S = schEd; schEdPush(); S.ex.drawings.push(schNormDrawing({ title: 'Étape', view: schEdD().view })); schEdRetitle(); S.k = S.ex.drawings.length - 1; S.sel = null; S.vb = schEdBaseVb(); schEdBar(); schEdChanged(true);
+  const S = schEd; schEdPush(); const cd = schEdD(), g0 = schEdSitCur(), nd0 = schNormDrawing({ title: 'Étape', view: cd.view, sit: cd.sit, sitName: cd.sitName }); S.ex.drawings.splice((g0 ? g0.to : S.ex.drawings.length - 1) + 1, 0, nd0); schEdRetitle(); S.k = S.ex.drawings.indexOf(nd0); S.sel = null; S.vb = schEdBaseVb(); schEdBar(); schEdChanged(true);
 }
 // « Suivante » : continuer l'action (position finale), copier l'étape (variante) ou planche vierge
 function schEdNextAsk() {
@@ -650,7 +686,7 @@ function schEdRepeat(n, mode) {
 function schEdNext(ballId) {
   const S = schEd, d = schEdD(); schEdPush();
   if (!schEdIsValid(d)) d.validatedAt = new Date().toISOString();
-  const nd = schNormDrawing(schNextFrom(d)), at = schEdRunEnd(S.k); if (ballId) nd.ballPlay = ballId; S.ex.drawings.splice(at + 1, 0, nd); schEdRetitle(); S.k = at + 1; S.sel = null; S.vb = schEdBaseVb(); schEdBar(); schEdChanged(true); schEdToast(ballId ? 'Étape suivante créée : on joue maintenant le ballon ' + (schEdD().elements.filter(e => e.type === 'BALL').findIndex(e => e.id === ballId) + 1) : 'Étape suivante créée : joueurs et ballon à leur position finale');
+  const nf = schNextFrom(d); if (d.sit) nf.sit = d.sit; if (d.sitName) nf.sitName = d.sitName; const nd = schNormDrawing(nf), at = schEdRunEnd(S.k); if (ballId) nd.ballPlay = ballId; S.ex.drawings.splice(at + 1, 0, nd); schEdRetitle(); S.k = at + 1; S.sel = null; S.vb = schEdBaseVb(); schEdBar(); schEdChanged(true); schEdToast(ballId ? 'Étape suivante créée : on joue maintenant le ballon ' + (schEdD().elements.filter(e => e.type === 'BALL').findIndex(e => e.id === ballId) + 1) : 'Étape suivante créée : joueurs et ballon à leur position finale');
 }
 function schEdDupStep() {
   const S = schEd, d = schEdD(); schEdPush(); const c = schNormDrawing(JSON.parse(JSON.stringify(d))); c.id = schUid(); c.validatedAt = null; delete c.variant; c.title = String(c.title).replace(/ – variante [A-Z]$/, ''); { const at = schEdRunEnd(S.k); S.ex.drawings.splice(at + 1, 0, c); schEdRetitle(); S.k = at + 1; } S.sel = null; schEdBar(); schEdChanged(true);
