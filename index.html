@@ -1238,6 +1238,13 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
         </div>
         <div class="rg-col">
 
+<details class="rg-cat" id="hl-box" data-rg="hl" ontoggle="if(this.open&&typeof hlRenderUi==='function')hlRenderUi()">
+          <summary><span class="rg-ttl">📴 Mode terrain (hors ligne)<small>Retrouver mes séances sans réseau</small></span></summary>
+          <div class="rg-body">
+          <div style="font-size:11px;color:var(--gris-texte);margin-bottom:8px;">Une copie de tes séances est gardée sur cet appareil. Sans réseau, tu les lis, tu les modifies et tu lances les animations ; les changements partent au retour du réseau. Ouvre l’appli une fois avec du réseau avant d’aller sur le terrain.</div>
+          <div id="hl-ui"></div>
+        </div></details>
+
 <details class="rg-cat" id="dvk-box" data-rg="dvk">
           <summary><span class="rg-ttl">🎬 Replay Déclic<small>Clé Google pour lire les clips Drive</small></span></summary>
           <div class="rg-body"><div id="dvk-ui"></div></div></details>
@@ -1448,6 +1455,7 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
 <script src="js/30-cartes-joueurs.js"></script>
 <script src="js/31-animer-replay.js"></script>
 <script src="js/32-sociogramme.js"></script>
+<script src="js/33-hors-ligne.js"></script>
 <script src="js/19-init.js"></script>
 </body>
 </html>

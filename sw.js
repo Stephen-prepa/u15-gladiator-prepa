@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — sw.js — dernière modification : version z106 (02/12/2026)
+// Prépa U15 HBCCS — sw.js — dernière modification : version z114 (06/12/2026)
 const CACHE_NAME = 'prepa-u15-hbccs-v2';
 const APP_SHELL = [
   './',
@@ -37,7 +37,7 @@ const APP_SHELL = [
   './js/26-activite-coachs.js',
   './js/27-criteres-evals.js',
   './js/28-champs-seance.js',
-  './js/29-devoirs-video.js', './js/30-cartes-joueurs.js', './js/31-animer-replay.js', './js/32-sociogramme.js'
+  './js/29-devoirs-video.js', './js/30-cartes-joueurs.js', './js/31-animer-replay.js', './js/32-sociogramme.js', './js/33-hors-ligne.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -77,17 +77,19 @@ self.addEventListener('fetch', (event) => {
   const isAppCode = url.origin === self.location.origin && /\.(js|css)$/.test(url.pathname);
   const isNavigation = event.request.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname === '/' || isAppCode;
   if (isNavigation) {
-    event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse.ok) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match(event.request))
-    );
+    // z114 : réseau d'abord, mais si le réseau est très lent (terrain) on sert la copie après 5 s ; la mise à jour continue en arrière-plan
+    event.respondWith((async () => {
+      const net = fetch(event.request).then((networkResponse) => {
+        if (networkResponse.ok) {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return networkResponse;
+      });
+      const cached = await caches.match(event.request, { ignoreSearch: true });
+      if (!cached) return net;
+      return Promise.race([net.catch(() => cached), new Promise((res) => setTimeout(() => res(cached), 5000))]);
+    })());
     return;
   }
 

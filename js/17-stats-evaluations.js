@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/17-stats-evaluations.js — dernière modification : version z90 (26/11/2026)
+// Prépa U15 HBCCS — js/17-stats-evaluations.js — dernière modification : version z114 (06/12/2026)
 // ---------- Statistiques (SVG natif, pas de dependance externe) ----------
 // ---------- Présences : bascule Saisie | Statistiques (z41) ----------
 function presViewSet(v) {
@@ -274,8 +274,9 @@ async function coachAuthLogout() {
 async function ensureCoachSession() {
   if (!coachSession || !coachSession.refresh_token) return null;
   if (coachSession.expires_at - Date.now() > 60000) return coachSession;
+  if (!navigator.onLine) return coachSession; // z114 : hors ligne, on garde la session telle quelle (pas de renouvellement possible)
   try {
-    const res = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+    const res = await (typeof hlFetch === 'function' ? hlFetch : fetch)(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
       headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: coachSession.refresh_token }),

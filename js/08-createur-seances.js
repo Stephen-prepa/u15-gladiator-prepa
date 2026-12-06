@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z113 (04/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z114 (06/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -26,7 +26,7 @@ const CR_TEMPLATES = [
   { key: 'motricite', title: 'Séance motricité', desc: 'Coordination / appuis / parcours',
     blocks: [['Échauffement', 10], ['Coordination', 15], ['Appuis / vitesse', 15], ['Parcours', 15], ['Jeu', 15], ['Bilan', 5]] },
 ];
-let crPlans = [];
+let crPlans = [], crFromCache = 0; // crFromCache : date de la copie hors ligne affichée (0 = données à jour du serveur)
 let crFilter = 'toutes';
 // Code couleur des séances (z44) : rouge = défense, bleu = attaque, vert = motricité / manipulation, violet = technique individuelle, mixte (bleu|rouge) = attaque + défense
 const CR_COULEURS = [['rouge', 'Défense'], ['bleu', 'Attaque'], ['vert', 'Motricité / manipulation'], ['violet', 'Technique individuelle'], ['mixte', 'Attaque + défense']];
@@ -82,11 +82,14 @@ async function crLoadPlans() {
   if (!crLoaded) listEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--gris-texte);">Chargement...</div>';
   try {
     await ensureCoachSession();
-    const res = await fetch(SB_URL + '/rest/v1/seance_plans?select=*&order=updated_at.desc&limit=300', { headers: coachAuthHeaders() });
+    const res = await hlFetch(SB_URL + '/rest/v1/seance_plans?select=*&order=updated_at.desc&limit=300', { headers: coachAuthHeaders() }, 8000);
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    crPlans = await res.json();
-    crLoaded = true; crLastSync = Date.now(); crSyncErr = false;
+    const fresh = await res.json(), keep = {}; crPlans.forEach(x => { if (x._unsent) keep[x.id] = x; });
+    crPlans = fresh.map(x => keep[x.id] || x); // une séance modifiée hors ligne et pas encore envoyée garde sa version de l'appareil
+    crLoaded = true; crLastSync = Date.now(); crSyncErr = false; crFromCache = 0; hlPlansSoon(); setTimeout(hlFlushUnsent, 800);
   } catch (e) {
+    const cc = await hlLoadPlans(); // pas de réseau (ou très lent) : on affiche la copie gardée sur l'appareil
+    if (cc && cc.plans.length) { crPlans = cc.plans; crLoaded = true; crSyncErr = true; crFromCache = cc.at; crRenderFilters(); crRenderList(); crSyncStamp(); return; }
     listEl.innerHTML = '<div style="text-align:center;padding:20px;color:#ff6b6b;">Impossible de charger les séances. Réessaie dans un instant.</div>';
     return;
   }
@@ -104,6 +107,7 @@ function crMatchFilter(p, f) {
   return true;
 }
 function crRenderFilters() {
+  try { hlPlansSoon(); } catch (e) {}
   const defs = [['toutes', 'Toutes'], ['brouillons', 'Brouillons'], ['terminees', 'Terminées'], ['modeles', 'Modèles'], ['archivees', 'Archivées']];
   document.getElementById('cr-filters').innerHTML = defs.map(([k, l]) =>
     `<button type="button" class="cr-chip ${crFilter === k ? 'on' : ''}" onclick="crSetFilter('${k}')">${l}<span class="n">${crFilterCount(k)}</span></button>`).join('');
@@ -241,13 +245,13 @@ function crSetStatus(txt, err) {
 }
 function crTouch() {
   if (!crCur) return;
-  crRev++; crDirty = true;
+  crRev++; crDirty = true; crCur._unsent = true;
   crSyncBlockMinutes(crCur);
   crCur.total_minutes = crTotal(crCur);
   crSetStatus('Enregistrement…', false);
   clearTimeout(crSaveTimer);
   crSaveTimer = setTimeout(crSaveNow, 700);
-  clearTimeout(crBkTimer); crBkTimer = setTimeout(() => { if (crCur && crDirty) crBackupPut(crCur); }, 250);
+  clearTimeout(crBkTimer); crBkTimer = setTimeout(() => { if (crCur && crDirty) { crBackupPut(crCur); hlPlansSoon(); } }, 250);
 }
 // ----- Filet de sécurité : tes modifications non enregistrées sont aussi gardées sur cet appareil et reprises à la réouverture de la séance -----
 let crBkTimer = null;
@@ -267,7 +271,7 @@ function crStampLabel(t) { const d = new Date(t || Date.now()); const z = n => (
 async function crBackupRestore(p) {
   let b = null; try { b = JSON.parse(localStorage.getItem('crUnsaved_' + p.id) || 'null'); } catch (e) {}
   if (!b || !b.body || !Array.isArray(b.body.blocks)) return false;
-  if (JSON.stringify(crBody(p)) === JSON.stringify(b.body)) { crBackupDrop(p.id); return false; }
+  if (JSON.stringify(crBody(p)) === JSON.stringify(b.body)) { if (p._unsent) return true; crBackupDrop(p.id); return false; } // _unsent : modifiée hors ligne, jamais envoyée → on la renvoie
   const t = v => { const x = Date.parse(v); return isFinite(x) ? x : 0; };
   const serverNewer = !!(b.base && p.updated_at && t(p.updated_at) > t(b.base));
   if (!serverNewer) { Object.assign(p, b.body); return true; }
@@ -309,8 +313,8 @@ async function crSaveNow() {
     const rows = await res.json();
     if (!rows.length) { await crConflict(p); return; }
     p.updated_at = rows[0].updated_at || body.updated_at; delete crRemote[p.id]; crNoticeHide();
-    if (crRev === rev0) { crDirty = false; crBackupDrop(p.id); }
-    crSaveFailed = false;
+    if (crRev === rev0) { crDirty = false; delete p._unsent; crBackupDrop(p.id); }
+    crSaveFailed = false; hlPlansSoon();
     crSetStatus('✓ Enregistré', false);
   } catch (e) { crSaveFailed = true; crSetStatus(navigator.onLine === false ? '⚠ Hors connexion : à enregistrer au retour du réseau' : '⚠ Non enregistré', true); }
 }
@@ -363,7 +367,7 @@ function crApplyRemote(id) {
 function crSyncStamp() {
   const el = document.getElementById('cr-sync'); if (!el) return;
   const t = crLastSync ? new Date(crLastSync).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
-  el.textContent = !navigator.onLine ? '📴 Hors connexion : les séances affichées sont celles de la dernière mise à jour' : crSyncErr ? '⚠ Mise à jour impossible pour l\'instant (nouvel essai automatique)' : '☁ À jour' + (t ? ' · ' + t : '');
+  el.textContent = !navigator.onLine || (crFromCache && crSyncErr) ? '📴 Hors connexion · séances copiées le ' + (crFromCache ? crStampLabel(crFromCache) : crStampLabel(crLastSync)) + (crPlans.some(p => p._unsent) ? ' · modifications en attente d\'envoi' : '') : crSyncErr ? '⚠ Mise à jour impossible pour l\'instant (nouvel essai automatique)' : '☁ À jour' + (t ? ' · ' + t : '');
 }
 async function crPullPlans() {
   if (!crLoaded || crPulling || !navigator.onLine || !coachSession) { crSyncStamp(); return; }
@@ -391,7 +395,7 @@ async function crPullPlans() {
       }
     }
     if (ids.length) crPlans.sort((a, b) => ts(b.updated_at) - ts(a.updated_at));
-    crSyncErr = false; crLastSync = Date.now();
+    crSyncErr = false; crLastSync = Date.now(); crFromCache = 0; hlPlansSoon(); hlFlushUnsent();
     if (changed) { try { crRenderFilters(); const lv = document.getElementById('cr-list-view'); if (lv && lv.style.display !== 'none') crRenderList(); } catch (e) {} }
   } catch (e) { crSyncErr = true; }
   finally { crPulling = false; crSyncStamp(); }
