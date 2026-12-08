@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z106 (02/12/2026)
+// Prépa U15 HBCCS — js/05-espace-coachs.js — dernière modification : version z115 (08/12/2026)
 // ===================== ESPACE COACHS (Supabase Auth) =====================
 const COACH_SPACE_ACTIVATION = new Date('2026-08-17T00:00:00');
 const COACH_LOGINS = [
@@ -587,9 +587,11 @@ function pickCoachLogin(login) {
 function coachSubtabSwitch(name) {
   if (typeof tbApply === 'function') { tbApply(); if (typeof tbPull === 'function') tbPull(); }
   if (name === 'evaluations' && coachIsRestricted()) name = 'presence';
-  if (name === 'analyse' && !(typeof anCanSee === 'function' && anCanSee())) name = 'dashboard';
+  if (name === 'analyse') { // z115 : Analyse est maintenant une vue de « Matchs & Stats »
+    if (typeof anCanSee === 'function' && anCanSee()) { try { msState.view = 'analyse'; localStorage.setItem('ms_view_v1', 'analyse'); } catch (e) {} name = 'stats'; } else name = 'dashboard';
+  }
   if (name === 'socio' && !(typeof sgCanSee === 'function' && sgCanSee())) name = 'dashboard';
-  const boxes = { dashboard: 'cs-box-dashboard', presence: 'cs-box-presence', stats: 'cs-box-stats', programme: 'cs-box-programme', seance: 'cs-box-seance', schemas: 'cs-box-schemas', composition: 'cs-box-composition', analyse: 'cs-box-analyse', socio: 'cs-box-socio', devoirs: 'cs-box-devoirs', outils: 'cs-box-outils', evaluations: 'cs-box-evaluations', reglages: 'cs-box-reglages' };
+  const boxes = { dashboard: 'cs-box-dashboard', presence: 'cs-box-presence', stats: 'cs-box-stats', programme: 'cs-box-programme', seance: 'cs-box-seance', schemas: 'cs-box-schemas', composition: 'cs-box-composition', socio: 'cs-box-socio', devoirs: 'cs-box-devoirs', outils: 'cs-box-outils', evaluations: 'cs-box-evaluations', reglages: 'cs-box-reglages' };
   Object.keys(boxes).forEach(key => {
     document.getElementById(boxes[key]).classList.toggle('cs-hide', key !== name);
     const btn = document.getElementById('cs-subtab-' + key);
@@ -609,7 +611,6 @@ function coachSubtabSwitch(name) {
   if (name === 'presence' && typeof presViewInit === 'function') presViewInit();
   if (name === 'seance') seancePaneInit();
   if (name === 'schemas') schInit();
-  if (name === 'analyse' && typeof anEnter === 'function') anEnter();
   if (name === 'socio' && typeof sgEnter === 'function') sgEnter();
   if (typeof tbMarkActive === 'function') tbMarkActive(name);
   if (typeof qjAlertTick === 'function') qjAlertTick();

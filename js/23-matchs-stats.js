@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/23-matchs-stats.js — dernière modification : version z68 (22/11/2026)
+// Prépa U15 HBCCS — js/23-matchs-stats.js — dernière modification : version z115 (08/12/2026)
 // ===================== MATCHS & STATS (U15 : équipe 1 et équipe 2) =====================
 // Onglet « Matchs & Stats » de l'espace coach : mes matchs (score, mi-temps, tiers-temps, points, feuille de match PDF),
 // classement de poule journée par journée, et gestion des liens FFHandball.
@@ -7,7 +7,7 @@ const MS_BAREME_KEY = 'coach_cfg_bareme';
 const MS_CLUB = 'CLERMONT SALAGOU';
 const msState = { view: 'matchs', eq: '1', src: null, j: null, data: null, busy: false, jd: null, jeq: 'all', jopen: null, jlay: 'A', jper: 'all', jsort: 'b', jdir: -1 };
 try { var _jl = localStorage.getItem('ms_jlay_v1'); if (_jl === 'A' || _jl === 'B' || _jl === 'C') msState.jlay = _jl; } catch (e) {}
-try { var _v = localStorage.getItem('ms_view_v1'); if (_v === 'joueurs' || _v === 'matchs') msState.view = _v; } catch (e) {}
+try { var _v = localStorage.getItem('ms_view_v1'); if (_v === 'joueurs' || _v === 'matchs' || _v === 'analyse') msState.view = _v; } catch (e) {}
 
 function msEsc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function msNorm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); }
@@ -15,7 +15,7 @@ function msIsUs(name) { return msNorm(name).indexOf(MS_CLUB) !== -1; }
 function msDateShort(iso) { var d = new Date(iso); if (isNaN(d.getTime())) return ''; var j = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.']; return j[d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
 function msPdf(code) { return code ? 'https://fdm.fdme.ffhandball.fr/' + code[0] + '/' + code[1] + '/' + code[2] + '/' + code[3] + '/' + code + '.pdf' : ''; }
 function msPdfLink(code, fallbackUrl) {
-  if (code) return '<a class="ms-pdf" href="' + msEsc(msPdf(code)) + '" target="_blank" rel="noopener">📄 PDF</a>';
+  if (code) return '<a class="ms-pdf" href="' + msEsc(msPdf(code)) + '" target="_blank" rel="noopener">📄 Feuille</a>';
   if (fallbackUrl && /^https:\/\/(www\.)?ffhandball\.fr\//i.test(fallbackUrl)) return '<a class="ms-pdf" href="' + msEsc(fallbackUrl) + '" target="_blank" rel="noopener">🔗 Match</a>';
   return '<span class="ms-na">—</span>';
 }
@@ -45,16 +45,16 @@ function msPts(sa, sb, tiers) {
 
 // ---------- Bascule Matchs | Joueurs (la partie « Joueurs » = stats de match ; les stats de présence sont dans Présences › Statistiques depuis z41) ----------
 function msViewSet(v) {
-  msState.view = v === 'joueurs' ? 'joueurs' : 'matchs';
+  // z115 : trois vues (Matchs, Joueurs, Analyse) dans le même onglet ; Analyse seulement pour les coachs autorisés
+  var okAn = typeof anCanSee === 'function' && anCanSee();
+  msState.view = v === 'joueurs' ? 'joueurs' : (v === 'analyse' && okAn ? 'analyse' : 'matchs');
   try { localStorage.setItem('ms_view_v1', msState.view); } catch (e) {}
-  var m = document.getElementById('ms-matchs'), j = document.getElementById('ms-joueurs');
-  if (m) m.style.display = msState.view === 'matchs' ? 'block' : 'none';
-  if (j) j.style.display = msState.view === 'joueurs' ? 'block' : 'none';
-  ['matchs', 'joueurs'].forEach(function (k) {
-    var b = document.getElementById('ms-sw-' + k);
-    if (b) b.className = 'ms-sw' + (k === msState.view ? ' on' : '');
+  ['matchs', 'joueurs', 'analyse'].forEach(function (k) {
+    var box = document.getElementById('ms-' + k), b = document.getElementById('ms-sw-' + k);
+    if (box) box.style.display = msState.view === k ? 'block' : 'none';
+    if (b) { b.className = 'ms-sw' + (k === msState.view ? ' on' : ''); if (k === 'analyse') b.style.display = okAn ? '' : 'none'; }
   });
-  if (msState.view === 'matchs') msLoad(); else msJLoad();
+  if (msState.view === 'matchs') msLoad(); else if (msState.view === 'joueurs') msJLoad(); else if (typeof anEnter === 'function') anEnter();
 }
 function msInit() { msViewSet(msState.view); }
 
@@ -95,7 +95,9 @@ function msTiersOf(m) {
 function msRender() {
   var box = document.getElementById('ms-matchs'), d = msState.data;
   if (!box || !d) return;
-  var html = '<div class="ms-bar"><span class="ms-na" id="ms-stamp">' + msStamp(d) + '</span><span class="ms-na"> · mise à jour : bouton ↻ de l\'accueil</span></div>' + '<div class="ms-cols"><div class="ms-c1">' + msMineHtml(d) + '</div><div class="ms-c2">' + msPouleHtml(d) + msSourcesHtml(d) + '</div></div>';
+  if (msState.eq !== '1' && msState.eq !== '2') msState.eq = '1';
+  var eqChips = [['1', 'Équipe 1'], ['2', 'Équipe 2']].map(function (c) { return '<button class="ms-chip' + (msState.eq === c[0] ? ' on' : '') + '" onclick="msSetEq(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('');
+  var html = '<div class="ms-bar"><span class="ms-na" id="ms-stamp">' + msStamp(d) + '</span><span class="ms-na"> · mise à jour : bouton ↻ de l\'accueil</span></div>' + '<div class="ms-h ms-champ">🏆 Championnat <span class="ms-chips">' + eqChips + '</span></div><div class="ms-cols"><div class="ms-c1">' + msMatchCards(d) + '</div><div class="ms-c2">' + msPouleHtml(d) + msSourcesHtml(d) + '</div></div>';
   // on garde ouverts les volets <details> déjà ouverts
   var open = {};
   Array.prototype.forEach.call(box.querySelectorAll('details[data-ms]'), function (el) { open[el.getAttribute('data-ms')] = el.open; });
@@ -126,40 +128,36 @@ function msUpcoming(d) {
   out.sort(function (a, b) { return (a.date ? new Date(a.date).getTime() : 9e15) - (b.date ? new Date(b.date).getTime() : 9e15) || (a.journee || 0) - (b.journee || 0); });
   return out;
 }
-function msMineHtml(d) {
-  var list = d.matches.filter(function (m) { return msState.eq === 'all' || String(m.equipe) === msState.eq; });
-  var up = msUpcoming(d).filter(function (u) { return msState.eq === 'all' || String(u.equipe) === msState.eq; });
-  var upRows = up.map(function (u) {
-    return '<tr class="ms-future"><td>' + (u.journee ? 'J' + u.journee : '') + '</td><td>' + (u.date ? msEsc(homeFmtDateShort(u.date)) : '<span class="ms-na">Date à confirmer</span>') + '</td>' +
-      '<td class="ms-l">' + (msState.eq === 'all' ? '<span class="ms-eq">É' + u.equipe + '</span> ' : '') + (u.home ? 'vs ' : 'à ') + msEsc(u.opp) + '</td><td><span class="ms-na">à venir</span></td>' +
-      '<td colspan="6" class="ms-na">lu dans la poule FFHandball</td></tr>';
-  }).join('');
-  var chips = [['1', 'Équipe 1'], ['2', 'Équipe 2'], ['all', 'Toutes']].map(function (c) {
-    return '<button class="ms-chip' + (msState.eq === c[0] ? ' on' : '') + '" onclick="msSetEq(\'' + c[0] + '\')">' + c[1] + '</button>';
-  }).join('');
-  var rows = list.map(function (m) {
-    var info = homeParseOpponent(m.titre), played = m.score_nous !== null && m.score_nous !== undefined;
-    var t = msTiersOf(m), mt = m.mi_temps;
-    var cell = function (a) { return a ? a[0] + '–' + a[1] : '<span class="ms-na">–</span>'; };
-    var res = '', pts = '<span class="ms-na">–</span>';
-    if (played) {
-      var cls = m.score_nous > m.score_eux ? 'w' : (m.score_nous < m.score_eux ? 'l' : 'n');
-      res = '<b class="ms-res ' + cls + '">' + m.score_nous + '–' + m.score_eux + '</b>';
-      var p = msPts(m.score_nous, m.score_eux, t);
-      pts = p.a + ' – ' + p.b + (p.hasT ? '' : ' <span class="ms-warn" title="Tiers-temps inconnus : seulement les points de match">*</span>');
-    } else res = '<span class="ms-na">à venir</span>';
-    return '<tr' + (played ? '' : ' class="ms-future"') + '><td>' + (m.journee ? 'J' + m.journee : '') + '</td><td>' + msEsc(homeFmtDateShort(m.debut)) + '</td>' +
-      '<td class="ms-l">' + (list.length && msState.eq === 'all' ? '<span class="ms-eq">É' + m.equipe + '</span> ' : '') + (info.home ? 'vs ' : 'à ') + msEsc(info.opp) + '</td>' +
-      '<td>' + res + '</td><td>' + (mt ? mt.nous + '–' + mt.eux : '<span class="ms-na">–</span>') + '</td>' +
-      '<td>' + cell(t && t[0]) + '</td><td>' + cell(t && t[1]) + '</td><td>' + cell(t && t[2]) + '</td><td>' + pts + '</td><td>' + msPdfLink(m.fdm_code, m.url_ffhb) + '</td></tr>';
-  }).join('');
-  rows = rows + upRows;
-  return '<div class="ms-h">Mes matchs <span class="ms-chips">' + chips + '</span></div>' +
-    (rows ? '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th>J</th><th>Date</th><th class="ms-l">Match</th><th>Score</th><th>MT</th><th>T1</th><th>T2</th><th>T3</th><th>Pts</th><th>Feuille</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="ms-legend">Scores « nous–eux ». MT = mi-temps. T1/T2/T3 = tiers-temps. Pts = points gagnés par nous – par l\'adversaire (règlement : victoire 3, nul 2, défaite 1, + 1 par tiers-temps gagné). * = tiers-temps inconnus.</div>'
-      : '<div class="ms-info">Aucun match pour cette équipe.</div>');
+function msChip(a) { return a ? '<span class="ms-ch">' + a[0] + '–' + a[1] + '</span>' : ''; }
+// z115 : une carte par match (score en gros, mi-temps et tiers-temps en pastilles, points, feuille PDF)
+function msCard(o) {
+  return '<div class="ms-mc ' + o.cls + '"><div class="ms-mc-h"><span>' + o.head + '</span>' + (o.tag ? '<b>' + o.tag + '</b>' : '') + '</div>' +
+    '<div class="ms-mc-r"><span class="ms-mc-t">' + o.title + '</span>' + (o.score ? '<span class="ms-mc-s ms-res ' + o.scls + '">' + o.score + '</span>' : '') + '</div>' +
+    (o.foot ? '<div class="ms-mc-f">' + o.foot + '</div>' : '') + '</div>';
 }
-function msSetEq(v) { msState.eq = v; msRender(); }
+function msMatchCards(d) {
+  var eq = String(msState.eq), items = [];
+  d.matches.filter(function (m) { return String(m.equipe) === eq; }).forEach(function (m) {
+    var info = homeParseOpponent(m.titre), played = m.score_nous !== null && m.score_nous !== undefined;
+    var t = msTiersOf(m), mt = m.mi_temps, head = (m.journee ? 'J' + m.journee + ' · ' : '') + msEsc(homeFmtDateShort(m.debut)), title = (info.home ? 'vs ' : 'à ') + msEsc(info.opp);
+    var time = new Date(m.debut).getTime() || 0;
+    if (!played) { items.push({ played: false, t: time, html: msCard({ cls: 'f', head: head, tag: 'à venir', title: title, score: '', scls: '', foot: '' }) }); return; }
+    var cls = m.score_nous > m.score_eux ? 'w' : (m.score_nous < m.score_eux ? 'l' : 'n'), p = msPts(m.score_nous, m.score_eux, t);
+    var foot = (mt ? '<span class="ms-ch">MT ' + mt.nous + '–' + mt.eux + '</span>' : '') + (t ? msChip(t[0]) + msChip(t[1]) + msChip(t[2]) : '') +
+      '<span class="ms-mc-p">' + p.a + ' – ' + p.b + ' pts' + (p.hasT ? '' : ' <span class="ms-warn" title="Tiers-temps inconnus : seulement les points de match">*</span>') + '</span><span class="ms-mc-pdf">' + msPdfLink(m.fdm_code, m.url_ffhb) + '</span>';
+    items.push({ played: true, t: time, html: msCard({ cls: cls, head: head, tag: '', title: title, score: m.score_nous + ' – ' + m.score_eux, scls: cls, foot: foot }) });
+  });
+  msUpcoming(d).filter(function (u) { return String(u.equipe) === eq; }).forEach(function (u) {
+    items.push({ played: false, t: u.date ? new Date(u.date).getTime() : 9e15, html: msCard({ cls: 'f', head: (u.journee ? 'J' + u.journee + ' · ' : '') + (u.date ? msEsc(homeFmtDateShort(u.date)) : 'Date à confirmer'), tag: 'à venir', title: (u.home ? 'vs ' : 'à ') + msEsc(u.opp), score: '', scls: '', foot: '' }) });
+  });
+  var next = items.filter(function (x) { return !x.played; }).sort(function (a, b) { return a.t - b.t; });
+  var past = items.filter(function (x) { return x.played; }).sort(function (a, b) { return b.t - a.t; });
+  var html = next.map(function (x) { return x.html; }).join('') + past.slice(0, 3).map(function (x) { return x.html; }).join('');
+  if (past.length > 3) html += '<details class="ms-det" data-ms="prev"><summary>Voir les matchs précédents (' + (past.length - 3) + ')</summary>' + past.slice(3).map(function (x) { return x.html; }).join('') + '</details>';
+  if (!items.length) html = '<div class="ms-info">Aucun match pour cette équipe.</div>';
+  return '<div class="ms-h">⚽ Mes matchs</div>' + html + '<div class="ms-legend">Scores « nous – eux ». MT = mi-temps, puis les 3 tiers-temps. Points : nous – adversaire (' + msBareme().win + ' par victoire, ' + msBareme().draw + ' par nul, ' + msBareme().lose + ' par défaite, + ' + msBareme().tier + ' par tiers-temps gagné). * = tiers-temps inconnus.</div>';
+}
+function msSetEq(v) { msState.eq = v === '2' ? '2' : '1'; msState.src = null; msState.j = null; msRender(); }
 
 // ----- Poule : classement après une journée, matchs de la journée, points glanés -----
 function msPouleSources(d) {
@@ -168,8 +166,8 @@ function msPouleSources(d) {
   return d.sources.filter(function (s) { return ids[s.id]; });
 }
 function msPouleHtml(d) {
-  var srcs = msPouleSources(d);
-  if (!srcs.length) return '<div class="ms-h">Poule</div><div class="ms-info">Pas encore de données de poule : appuie sur ↻ (page d\'accueil).</div>';
+  var srcs = msPouleSources(d).filter(function (s) { return String(s.equipe) === String(msState.eq); });
+  if (!srcs.length) return '<div class="ms-h">🏆 Classement</div><div class="ms-info">Pas encore de données de poule pour cette équipe : appuie sur ↻ (page d\'accueil).</div>';
   if (!msState.src || !srcs.some(function (s) { return s.id === msState.src; })) { msState.src = srcs[srcs.length - 1].id; msState.j = null; }
   var pm = d.poule.filter(function (p) { return p.source_id === msState.src; });
   var js = []; pm.forEach(function (p) { if (p.journee_num !== null && js.indexOf(p.journee_num) === -1) js.push(p.journee_num); });
@@ -201,24 +199,24 @@ function msPouleHtml(d) {
     return '<option value="' + msEsc(s.id) + '"' + (s.id === msState.src ? ' selected' : '') + '>' + (s.equipe ? 'É' + s.equipe : 'Suivi') + ' — ' + msEsc(s.label || 'poule') + '</option>'; }).join('') + '</select>' : '';
   var pills = js.map(function (n) { return '<button class="ms-pill' + (n === msState.j ? ' on' : '') + '" onclick="msSetJ(' + n + ')">J' + n + '</button>'; }).join('');
   var rankRows = rank.map(function (t, i) {
-    return '<tr' + (msIsUs(t.name) ? ' class="ms-us"' : '') + '><td>' + (i + 1) + '</td><td class="ms-l">' + msEsc(t.name) + '</td><td>' + t.j + '</td><td>' + t.v + '</td><td>' + t.n + '</td><td>' + t.d + '</td><td>' + t.bp + '</td><td>' + t.bc + '</td><td>' + (t.bp - t.bc) + '</td><td><b>' + t.pts + '</b></td></tr>';
+    return '<tr' + (msIsUs(t.name) ? ' class="ms-us"' : '') + '><td>' + (i + 1) + '</td><td class="ms-l">' + msEsc(t.name) + '</td><td>' + t.j + '</td><td>' + t.v + '</td><td>' + t.n + '</td><td>' + t.d + '</td><td>' + t.bp + '</td><td>' + t.bc + '</td><td class="' + (t.bp - t.bc > 0 ? 'ms-pos' : (t.bp - t.bc < 0 ? 'ms-neg' : '')) + '">' + (t.bp - t.bc > 0 ? '+' : '') + (t.bp - t.bc) + '</td><td class="ms-ptc"><b>' + t.pts + '</b></td></tr>';
   }).join('');
-  var dayRows = pm.filter(function (p) { return p.journee_num === msState.j; }).map(function (p) {
+  var dayCards = pm.filter(function (p) { return p.journee_num === msState.j; }).map(function (p) {
     var pl = played(p), fo = p.forfait === 1 || p.forfait === 2, t = tiersOf(p), s = fo ? msForfaitPts(p) : (pl ? msPts(p.score1, p.score2, t) : null);
-    var tc = function (i, k) { return t ? t[i][k] : '–'; };
-    return '<tr><td class="ms-l' + (msIsUs(p.team1) ? ' ms-usn' : '') + '">' + msEsc(p.team1) + '</td><td>' + (pl ? '<b>' + p.score1 + '–' + p.score2 + '</b>' + (fo ? ' <span class="ms-fo">PE</span>' : '') : (fo ? '<b class="ms-fo">PE</b>' : '<span class="ms-na">à jouer</span>')) + '</td><td class="ms-l' + (msIsUs(p.team2) ? ' ms-usn' : '') + '">' + msEsc(p.team2) + '</td>' +
-      '<td>' + (t ? tc(0, 0) + '–' + tc(0, 1) + ' · ' + tc(1, 0) + '–' + tc(1, 1) + ' · ' + tc(2, 0) + '–' + tc(2, 1) : '<span class="ms-na">–</span>') + '</td><td>' + (s ? s.a + ' – ' + s.b : '<span class="ms-na">–</span>') + '</td><td>' + msPdfLink(p.fdm_code, null) + '</td><td><select class="ms-sel ms-fosel" title="Forfait (PE) : 0 pt pour l\'équipe forfait, 3 pts pour l\'adversaire" onchange="msForfait(\'' + msEsc(p.id) + '\',this.value)"><option value=""' + (fo ? '' : ' selected') + '>–</option><option value="1"' + (p.forfait === 1 ? ' selected' : '') + '>Éq. 1</option><option value="2"' + (p.forfait === 2 ? ' selected' : '') + '>Éq. 2</option></select></td></tr>';
+    var cls = !pl ? 'f' : (p.score1 > p.score2 ? 'w' : (p.score1 < p.score2 ? 'l' : 'n'));
+    var foot = (t ? msChip(t[0]) + msChip(t[1]) + msChip(t[2]) : '') + (s ? '<span class="ms-mc-p">' + s.a + ' – ' + s.b + ' pts</span>' : '') + '<span class="ms-mc-pdf">' + msPdfLink(p.fdm_code, null) + '</span>' +
+      '<select class="ms-sel ms-fosel" title="Forfait (si une équipe n\'est pas venue)" onchange="msForfait(\'' + msEsc(p.id) + '\',this.value)"><option value=""' + (!fo ? ' selected' : '') + '>Forfait : non</option><option value="1"' + (p.forfait === 1 ? ' selected' : '') + '>Forfait : ' + msEsc(p.team1) + '</option><option value="2"' + (p.forfait === 2 ? ' selected' : '') + '>Forfait : ' + msEsc(p.team2) + '</option></select>';
+    return '<div class="ms-mc ' + cls + '"><div class="ms-mc-r"><span class="ms-mc-t' + (msIsUs(p.team1) ? ' ms-usn' : '') + '">' + msEsc(p.team1) + '</span><span class="ms-mc-s">' + (pl ? p.score1 + ' – ' + p.score2 + (fo ? ' <span class="ms-fo">PE</span>' : '') : (fo ? '<span class="ms-fo">PE</span>' : '<span class="ms-na">à jouer</span>')) + '</span><span class="ms-mc-t ms-mc-tr' + (msIsUs(p.team2) ? ' ms-usn' : '') + '">' + msEsc(p.team2) + '</span></div><div class="ms-mc-f">' + foot + '</div></div>';
   }).join('');
   var gl = rank.map(function (t) {
     var tot = 0, cells = js.filter(function (n) { return n <= msState.j; }).map(function (n) { var v = (byJ[t.name] || {})[n]; if (v) tot += v; return '<td>' + (v === undefined ? '<span class="ms-na">–</span>' : v) + '</td>'; }).join('');
     return '<tr' + (msIsUs(t.name) ? ' class="ms-us"' : '') + '><td class="ms-l">' + msEsc(t.name) + '</td>' + cells + '<td><b>' + tot + '</b></td></tr>';
   }).join('');
   var bar = msBareme();
-  return '<div class="ms-h">Poule ' + srcSel + '</div><div class="ms-pills">' + pills + '</div>' +
+  return '<div class="ms-h">🏆 Classement ' + srcSel + '</div><div class="ms-pills">' + pills + '</div>' +
     '<div class="ms-sub">Classement après la journée J' + msState.j + '</div>' +
-    '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th>#</th><th class="ms-l">Équipe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff</th><th>Pts</th></tr></thead><tbody>' + rankRows + '</tbody></table></div>' +
-    '<div class="ms-sub">Matchs de la journée J' + msState.j + '</div>' +
-    '<div class="ms-scroll"><table class="ms-tbl"><thead><tr><th class="ms-l">Équipe 1</th><th>Score</th><th class="ms-l">Équipe 2</th><th>Tiers-temps</th><th>Pts</th><th>Feuille</th><th>Forfait</th></tr></thead><tbody>' + dayRows + '</tbody></table></div>' +
+    '<div class="ms-scroll"><table class="ms-tbl ms-tblc"><thead><tr><th>#</th><th class="ms-l">Équipe</th><th>J</th><th>V</th><th>N</th><th>D</th><th>BP</th><th>BC</th><th>Diff</th><th>Pts</th></tr></thead><tbody>' + rankRows + '</tbody></table></div>' +
+    '<details class="ms-det" data-ms="autres"><summary>Autres matchs de la poule · journée J' + msState.j + '</summary>' + (dayCards || '<div class="ms-info">Aucun match cette journée.</div>') + '</details>' +
     '<details class="ms-det" data-ms="glanes"><summary>Points glanés par chaque équipe, journée par journée</summary><div class="ms-scroll"><table class="ms-tbl"><thead><tr><th class="ms-l">Équipe</th>' +
     js.filter(function (n) { return n <= msState.j; }).map(function (n) { return '<th>J' + n + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' + gl + '</tbody></table></div></details>' +
     '<div class="ms-legend">' + bar.tier + ' point par tiers-temps gagné + ' + bar.win + ' par match gagné, ' + bar.draw + ' par nul, ' + bar.lose + ' par défaite (règlement -15 ans Régional). Forfait (PE) : 0 point pour l\'équipe forfait, 3 pour l\'adversaire, sans bonus de tiers-temps — à indiquer avec la colonne « Forfait ». Départage : points, différence de buts, buts marqués.' +
@@ -248,7 +246,7 @@ function msSourcesHtml(d) {
       (s.last_sync_at ? '<br><span class="ms-na">Dernière mise à jour : ' + msEsc(homeFmtDateShort(s.last_sync_at)) + ' — ' + msEsc(s.last_sync_status || '') + '</span>' : '') + '</div>' +
       '<button class="ms-btn" onclick="msSrcDel(\'' + msEsc(s.id) + '\')">Supprimer</button></div>';
   }).join('');
-  return '<details class="ms-det" data-ms="liens"><summary>⚙️ Liens FFHandball et barème</summary>' +
+  return '<details class="ms-det" data-ms="liens"><summary>⚙️ Réglages du championnat (liens FFHandball, barème)</summary>' +
     '<div class="ms-sub">Liens utilisés pour les mises à jour</div>' + (rows || '<div class="ms-info">Aucun lien.</div>') +
     '<div class="ms-sub">Ajouter un lien</div>' +
     '<div class="ms-add"><select id="ms-add-eq" class="ms-sel"><option value="1">Équipe 1</option><option value="2">Équipe 2</option></select>' +

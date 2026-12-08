@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/25-analyse.js — dernière modification : version z86 (24/11/2026)
+// Prépa U15 HBCCS — js/25-analyse.js — dernière modification : version z115 (08/12/2026)
 // ===================== ANALYSE (carte « 🔬 Analyse » de l'accueil, visible seulement pour le coach qui l'a activée) =====================
 // Écran réservé aux coachs : poules de SUIVI (équipes qu'on rencontrera en phase 2 mais qu'on ne connaît que par leur phase 1),
 // leurs classements, et — dans les versions suivantes — probabilités de victoire et fiches des joueurs adverses.
@@ -15,8 +15,9 @@ function anCanSee() {
   return appSettings['analyse_allow_' + coachSession.login] === 'true';
 }
 function anUpdateCard() {
-  var b = document.getElementById('cs-subtab-analyse');   // z86 : onglet de l'Espace coachs (plus de carte sur l'accueil de l'appli)
+  var b = document.getElementById('ms-sw-analyse');   // z115 : vue « Analyse » de Matchs & Stats
   if (b) b.style.display = anCanSee() ? '' : 'none';
+  if (!anCanSee() && typeof msState !== 'undefined' && msState.view === 'analyse' && typeof msViewSet === 'function') msViewSet('matchs');
   var k = anSetKey(), cb = document.getElementById('an-settings-visible');
   if (cb) cb.checked = !!(k && appSettings[k] === 'true');
   var st = anIsStephen(), own = document.getElementById('an-own-box'), note = document.getElementById('an-note'), al = document.getElementById('an-allow-box');
@@ -71,7 +72,7 @@ function anEnter() {
 }
 function anBack() {
   if (anState.view === 'our' || anState.menu) { anState.view = 'team'; anState.menu = false; anRender(); return; }
-  coachSubtabSwitch('dashboard');
+  if (typeof msViewSet === 'function') msViewSet('matchs'); else coachSubtabSwitch('dashboard');
 }
 async function anLoad() {
   var box = document.getElementById('an-body');

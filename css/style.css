@@ -1995,3 +1995,18 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .sche .sche-b.sit{background:#e8eef6;}
 .sche .sche-b.sit.on{background:var(--jaune);color:var(--noir);}
 .cr-evo .cr-fig figcaption{color:var(--blanc);}
+
+/* z115 : bloc Championnat (cartes de matchs, classement complet) */
+.ms-champ{font-size:16px;margin-top:4px;}
+.ms-mc{border:1px solid rgba(255,255,255,.12);border-left:5px solid var(--gris-texte);border-radius:12px;padding:9px 10px;margin-bottom:8px;background:rgba(255,255,255,.04);}
+.ms-mc.w{border-left-color:var(--vert);} .ms-mc.l{border-left-color:var(--rouge);} .ms-mc.n,.ms-mc.f{border-left-color:var(--jaune);}
+.ms-mc.f{background:rgba(255,215,0,.06);}
+.ms-mc-h{display:flex;font-size:11px;color:var(--gris-texte);font-weight:700;} .ms-mc-h b{margin-left:auto;color:var(--jaune);}
+.ms-mc-r{display:flex;align-items:center;gap:8px;margin-top:3px;} .ms-mc-t{flex:1;font-weight:800;font-size:14px;color:var(--blanc);} .ms-mc-tr{text-align:right;}
+.ms-mc-s{font-weight:900;font-size:18px;white-space:nowrap;}
+.ms-mc-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:11px;color:var(--gris-texte);}
+.ms-ch{background:rgba(255,255,255,.08);border-radius:8px;padding:2px 7px;color:var(--gris-clair);}
+.ms-mc-p{margin-left:2px;} .ms-mc-pdf{margin-left:auto;} .ms-mc-pdf .ms-pdf{background:rgba(255,215,0,.15);border-radius:8px;padding:4px 9px;}
+.ms-mc-f .ms-fosel{flex:1 0 100%;}
+.ms-tblc .ms-ptc{font-size:14px;color:var(--blanc);} .ms-tblc .ms-pos{color:var(--vert);} .ms-tblc .ms-neg{color:var(--rouge);}
+@media (max-width:520px){ .ms-tblc{font-size:11px;} .ms-tblc th,.ms-tblc td{padding:6px 3px;} .ms-tblc td.ms-l{max-width:120px;overflow:hidden;text-overflow:ellipsis;} }
