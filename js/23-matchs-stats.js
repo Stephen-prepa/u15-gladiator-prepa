@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/23-matchs-stats.js — dernière modification : version z115 (08/12/2026)
+// Prépa U15 HBCCS — js/23-matchs-stats.js — dernière modification : version z116 (08/12/2026)
 // ===================== MATCHS & STATS (U15 : équipe 1 et équipe 2) =====================
 // Onglet « Matchs & Stats » de l'espace coach : mes matchs (score, mi-temps, tiers-temps, points, feuille de match PDF),
 // classement de poule journée par journée, et gestion des liens FFHandball.
@@ -152,10 +152,10 @@ function msMatchCards(d) {
   });
   var next = items.filter(function (x) { return !x.played; }).sort(function (a, b) { return a.t - b.t; });
   var past = items.filter(function (x) { return x.played; }).sort(function (a, b) { return b.t - a.t; });
-  var html = next.map(function (x) { return x.html; }).join('') + past.slice(0, 3).map(function (x) { return x.html; }).join('');
-  if (past.length > 3) html += '<details class="ms-det" data-ms="prev"><summary>Voir les matchs précédents (' + (past.length - 3) + ')</summary>' + past.slice(3).map(function (x) { return x.html; }).join('') + '</details>';
+  // z116 : seulement le prochain match et le dernier match joué (les autres sont sur l'accueil et dans le classement)
+  var html = next.slice(0, 1).map(function (x) { return x.html; }).join('') + past.slice(0, 1).map(function (x) { return x.html; }).join('');
   if (!items.length) html = '<div class="ms-info">Aucun match pour cette équipe.</div>';
-  return '<div class="ms-h">⚽ Mes matchs</div>' + html + '<div class="ms-legend">Scores « nous – eux ». MT = mi-temps, puis les 3 tiers-temps. Points : nous – adversaire (' + msBareme().win + ' par victoire, ' + msBareme().draw + ' par nul, ' + msBareme().lose + ' par défaite, + ' + msBareme().tier + ' par tiers-temps gagné). * = tiers-temps inconnus.</div>';
+  return '<div class="ms-h">⚽ Prochain match et dernier résultat</div>' + html + '<div class="ms-legend">Scores « nous – eux ». MT = mi-temps, puis les 3 tiers-temps. Points : nous – adversaire (' + msBareme().win + ' par victoire, ' + msBareme().draw + ' par nul, ' + msBareme().lose + ' par défaite, + ' + msBareme().tier + ' par tiers-temps gagné). * = tiers-temps inconnus.</div>';
 }
 function msSetEq(v) { msState.eq = v === '2' ? '2' : '1'; msState.src = null; msState.j = null; msRender(); }
 
