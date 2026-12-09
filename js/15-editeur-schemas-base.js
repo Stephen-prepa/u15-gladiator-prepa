@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z117 (09/12/2026)
+// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z118 (09/12/2026)
 // ===================== ÉDITEUR =====================
 // Superposition plein écran (ajoutée à <html>, comme le lecteur). Les exercices créés ici sont gardés sur l'appareil (localStorage) en attendant la sauvegarde Supabase (étape 4).
 const SCH_GROUPS = [
@@ -489,7 +489,7 @@ function schEdBar() {
   const sits = schSits(ex.drawings), curSit = schSitOf(d), curG = sits.find(g => g.val === curSit) || sits[0];
   const narrow = innerWidth < 600, stl = x => narrow ? (/^Étape( \d+)?( – variante [A-Z])?$/.test(x.title) ? schEsc(x.title).replace(/^Étape\s*/, '').replace(/\s*–\s*variante\s+([A-Z])$/, '$1') || '1' : schEsc(x.title.length > 9 ? x.title.slice(0, 8) + '…' : x.title)) : schEsc(x.title);
   const b = (fn, label, extra, title) => `<button type="button" class="sche-b ${extra || ''}" onclick="${fn}" ${title ? `aria-label="${title}" title="${title}"` : ''}>${label}</button>`;
-  const sitRow = `<div class="sche-sits">${sits.length > 1 ? sits.map(g => b(`schEdGo(${g.from})`, schEsc(narrow ? 'S' + g.n : schSitLabel(g)), 'sit' + (g === curG ? ' on' : ''), schSitLabel(g))).join('') : ''}${b('schEdSitNew()', '＋ Faire évoluer', 'acc', 'Créer la situation suivante : une copie de celle-ci à faire évoluer (ajouter des défenseurs…), dans le même schéma')}${b('schEdSitRename()', '✎', '', 'Nommer cette situation')}${sits.length > 1 ? b('schEdSitDel()', '🗑', '', 'Supprimer cette situation') : ''}</div>`;
+  const sitRow = `<div class="sche-sits">${sits.length > 1 ? sits.map(g => b(`schEdGo(${g.from})`, schEsc(narrow ? 'S' + g.n : schSitLabel(g)), 'sit' + (g === curG ? ' on' : ''), schSitLabel(g))).join('') : ''}${b('schEdSitNew()', '＋ Faire évoluer', 'acc', 'Créer la situation suivante : une copie de celle-ci à faire évoluer (ajouter des défenseurs…), dans le même schéma')}${sits.length > 1 ? b('schEdSitMove(-1)', '◀', '', 'Reculer cette situation (la placer avant la précédente)') + b('schEdSitMove(1)', '▶', '', 'Avancer cette situation (la placer après la suivante)') : ''}${b('schEdSitRename()', '✎', '', 'Nommer cette situation')}${sits.length > 1 ? b('schEdSitDel()', '🗑', '', 'Supprimer cette situation') : ''}</div>`;
   bar.innerHTML = sitRow + b('schEdUndo()', '↶', S.undo.length ? '' : 'dis', 'Annuler') + b('schEdRedo()', '↷', S.redo.length ? '' : 'dis', 'Rétablir')
     + ex.drawings.map((x, i) => schSitOf(x) !== curSit ? '' : b(!roomy && i === S.k ? `schEdRenameStep(${i})` : `schEdGo(${i})`, (schEdIsValid(x) ? '✓ ' : '') + stl(x), (i === S.k ? 'on' : '') + '" data-step="' + i, narrow ? 'Étape ' + stl(x) : (!roomy && i === S.k ? 'Touche encore pour renommer' : ''))).join('')
     + b('schEdNextAsk()', '➜ Suivante', 'acc', 'Étape suivante : continuer l\'action, copier cette étape ou partir d\'une planche vierge') + (sits.length > 1 ? b('schEdPlaySit()', '▶ Animer', 'acc', 'Animer cette situation') + b(`schPlayerOpen(${schDemo.indexOf(ex)},0)`, '▶ Toutes', 'acc', 'Animer toutes les situations à la suite') : b(`schPlayerOpen(${schDemo.indexOf(ex)},schEd.k)`, '▶ Animer', 'acc'))
@@ -576,6 +576,19 @@ function schEdSitRename() {
   schEdPush(); for (let i = g.from; i <= g.to; i++) { if (v.trim()) D[i].sitName = v.trim().slice(0, 40); else delete D[i].sitName; }
   schEdBar(); schEdChanged(true);
 }
+// z118 : change la place d'une situation (avec toutes ses étapes et variantes) ; d = -1 (avant) ou +1 (après)
+function schEdSitMove(d) {
+  const S = schEd, D = S.ex.drawings, all = schSits(D), g = schEdSitCur(); if (!g) return;
+  const j = g.n - 1 + d; if (j < 0 || j >= all.length) { schEdToast(d < 0 ? 'C\'est déjà la première situation' : 'C\'est déjà la dernière situation'); return; }
+  const h = all[j], a = d < 0 ? h : g, bk = d < 0 ? g : h; // a = bloc qui est avant, bk = bloc qui est après
+  schEdPush();
+  const A = D.slice(a.from, a.to + 1), B = D.slice(bk.from, bk.to + 1), at = S.k - g.from;
+  D.splice(a.from, A.length + B.length, ...B.concat(A));
+  schEdRetitle();
+  S.k = d < 0 ? a.from : a.from + B.length; S.k = Math.min(D.length - 1, S.k + Math.min(at, g.to - g.from));
+  S.sel = null; schEdMultiSet([]); S.vb = schEdBaseVb(); schEdBar(); schEdDraw(); schEdWarn(); schEdPanel(); schEdChanged(true);
+  schEdToast('Situation déplacée : elle est maintenant la n°' + (j + 1));
+}
 function schEdSitDel() {
   const S = schEd, D = S.ex.drawings, g = schEdSitCur(), all = schSits(D); if (!g) return;
   if (all.length < 2) { schEdToast('Il faut garder au moins une situation'); return; }
@@ -588,7 +601,7 @@ function schEdGo(i) { const S = schEd; if (i < 0 || i >= S.ex.drawings.length) r
 function schEdRetitle() {
   const D = schEd.ex.drawings; let n = 0, vi = 0, sn = 0, pv = null;
   const runs = D.map(d => { const v = schSitOf(d); if (pv === null || v !== pv) sn++; pv = v; return sn; }); // numéro de situation : une série d'étapes qui se suivent
-  D.forEach((d, i) => { if (runs[i] > 1) d.sit = runs[i]; else { delete d.sit; delete d.sitName; } });
+  D.forEach((d, i) => { if (runs[i] > 1) d.sit = runs[i]; else delete d.sit; });
   D.forEach((d, i) => {
     const first = i === 0 || runs[i] !== runs[i - 1]; if (first) { n = 0; vi = 0; }
     const auto = /^Étape( \d+)?( – variante [A-Z])?$/.test(d.title);
