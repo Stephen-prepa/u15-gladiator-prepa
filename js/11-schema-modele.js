@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z113 (04/12/2026)
+// Prépa U15 HBCCS — js/11-schema-modele.js — dernière modification : version z117 (09/12/2026)
 // ----- Schéma (terrain) : modèle, rendu, éditeur image par image -----
 const CR_COURT = { half: { w: 200, h: 200, vb: [-10, -10, 220, 220], k: 1 }, full: { w: 400, h: 200, vb: [-10, -10, 420, 220], k: 1.35 }, free: { w: 300, h: 200, vb: [-10, -10, 320, 220], k: 1.1 } };
 const CR_MAX_FRAMES = 40;
@@ -181,11 +181,49 @@ function crSchPick(t) {
 }
 function crSchPickClose() { if (crSchPickEl) { crSchPickEl.remove(); crSchPickEl = null; } }
 function crSchPickRefresh() { if (crSchPickEl) crSchPickRender(); }
+// z117 : recherche + filtres (phase de jeu / thème) dans le choix d'un schéma
+let crSchF = { q: '', k: '', t: '' };
+function crSchNorm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function crSchPickList() { schEnsure(); return schUserEx.filter(x => !x.deleted && x.drawings.length); }
+function crSchPickFiltered() {
+  const f = crSchF, qs = crSchNorm(f.q).split(/\s+/).filter(Boolean);
+  return crSchPickList().filter(x => {
+    if (f.k === '-' ? x.kind : (f.k && x.kind !== f.k)) return false;
+    if (f.t === '-' ? x.theme : (f.t && x.theme !== f.t)) return false;
+    const hay = crSchNorm(x.name + ' ' + (x.desc || '') + ' ' + (SCH_KINDS[x.kind] || '') + ' ' + (SCH_THEMES[x.theme] || ''));
+    return qs.every(w => hay.indexOf(w) >= 0);
+  });
+}
+function crSchPickChips() {
+  const all = crSchPickList(), f = crSchF;
+  const chip = (on, lab, n, fn) => `<button type="button" class="crsp-chip${on ? ' on' : ''}" onclick="${fn}">${schEsc(lab)} <small>${n}</small></button>`;
+  const ks = Object.keys(SCH_KINDS).map(k => [k, all.filter(x => x.kind === k).length]).filter(r => r[1] || f.k === r[0]);
+  const ts = Object.keys(SCH_THEMES).map(k => [k, all.filter(x => x.theme === k).length]).filter(r => r[1] || f.t === r[0]);
+  const none = all.filter(x => !x.kind || !x.theme).length;
+  return `<div class="crsp-fl">Phase de jeu</div><div class="crsp-chips">${ks.map(r => chip(f.k === r[0], SCH_KINDS[r[0]], r[1], `crSchPickSet('k','${r[0]}')`)).join('')}</div>`
+    + `<div class="crsp-fl">Thème</div><div class="crsp-chips">${ts.map(r => chip(f.t === r[0], SCH_THEMES[r[0]], r[1], `crSchPickSet('t','${r[0].replace(/'/g, '')}')`)).join('')}${none ? chip(f.t === '-', 'Sans thème', all.filter(x => !x.theme).length, "crSchPickSet('t','-')") : ''}</div>`;
+}
+function crSchPickSet(g, v) { crSchF[g] = crSchF[g] === v ? '' : v; crSchPickUpd(); }
+function crSchPickQ(v) { crSchF.q = v; crSchPickUpd(true); }
+function crSchPickClear() { crSchF = { q: '', k: '', t: '' }; crSchPickRender(); }
+function crSchPickUpd(noChips) {
+  const el = crSchPickEl; if (!el) return; const lst = document.getElementById('crsp-lst'); if (!lst) return;
+  const all = crSchPickList(), list = crSchPickFiltered(), cur = (((crSchHolder(crSchTgt) || {}).schemaLib || {}).srcId) || ((crSchHolder(crSchTgt) || {}).schemaLib || {}).id;
+  lst.innerHTML = list.length ? list.map(x => { const n = x.drawings.length; return `<button type="button" class="crsp-card ${x.id === cur ? 'on' : ''}" onclick="crSchPrev('${x.id}')"><div class="crsp-thumb">${schDrawingSvg(x.drawings[0], { showBallStart: false })}</div><div class="crsp-name">${schEsc(x.name)}</div><div class="crsp-meta">${n} étape${n > 1 ? 's' : ''}${schTagText(x) ? ' · ' + schEsc(schTagText(x)) : ''}${x.statut === 'brouillon' ? ' · 📝 brouillon' : ''}${x.id === cur ? ' · choisi' : ''}</div>${x.desc ? `<div class="crsp-desc">${schEsc(x.desc)}</div>` : ''}</button>`; }).join('')
+    : (all.length ? '<div style="color:#8FA3BF;font-size:13px;padding:20px 4px;grid-column:1/-1;">Aucun schéma ne correspond. Essaie d\'enlever un filtre.</div>' : '<div style="color:#8FA3BF;font-size:13px;padding:20px 4px;grid-column:1/-1;">La bibliothèque est vide pour l\'instant. Crée ton premier schéma ci-dessous.</div>');
+  const c = document.getElementById('crsp-cnt'); if (c) c.textContent = list.length + ' schéma' + (list.length > 1 ? 's' : '') + (list.length !== all.length ? ' sur ' + all.length : '');
+  const cl = document.getElementById('crsp-clr'); if (cl) cl.style.display = (crSchF.q || crSchF.k || crSchF.t) ? '' : 'none';
+  if (!noChips) { const ch = document.getElementById('crsp-chs'); if (ch) ch.innerHTML = crSchPickChips(); }
+}
 function crSchPickRender() {
-  const el = crSchPickEl; if (!el) return; el.style.background = 'rgba(5,10,20,0.92)'; const list = schUserEx.filter(x => !x.deleted && x.drawings.length), cur = (((crSchHolder(crSchTgt) || {}).schemaLib || {}).srcId) || ((crSchHolder(crSchTgt) || {}).schemaLib || {}).id;
-  el.innerHTML = `<div class="crsp-top"><b style="font-size:17px;">Schémas de la bibliothèque</b><button type="button" onclick="crSchPickClose()" aria-label="Fermer">✕</button></div><div style="font-size:11px;color:#8FA3BF;margin:2px 0 8px;">${schEsc(schSyncLabel(false))}</div>`
-    + `<div class="crsp-list">${list.length ? list.map(x => { const n = x.drawings.length; return `<button type="button" class="crsp-card ${x.id === cur ? 'on' : ''}" onclick="crSchPrev('${x.id}')"><div class="crsp-thumb">${schDrawingSvg(x.drawings[0], { showBallStart: false })}</div><div class="crsp-name">${schEsc(x.name)}</div><div class="crsp-meta">${n} étape${n > 1 ? 's' : ''}${schTagText(x) ? ' · ' + schEsc(schTagText(x)) : ''}${x.statut === 'brouillon' ? ' · 📝 brouillon' : ''}${x.id === cur ? ' · choisi' : ''}</div>${x.desc ? `<div class="crsp-desc">${schEsc(x.desc)}</div>` : ''}</button>`; }).join('') : '<div style="color:#8FA3BF;font-size:13px;padding:20px 4px;">La bibliothèque est vide pour l\'instant. Crée ton premier schéma ci-dessous.</div>'}</div>`
+  const el = crSchPickEl; if (!el) return; el.style.background = 'rgba(5,10,20,0.92)';
+  el.innerHTML = `<div class="crsp-top"><b style="font-size:17px;">Schémas de la bibliothèque</b><button type="button" onclick="crSchPickClose()" aria-label="Fermer">✕</button></div><div style="font-size:11px;color:#8FA3BF;margin:2px 0 6px;">${schEsc(schSyncLabel(false))}</div>`
+    + `<input type="search" class="crsp-q" id="crsp-q" placeholder="🔍 Rechercher (nom, mot-clé…)" value="${schEsc(crSchF.q)}" oninput="crSchPickQ(this.value)" autocomplete="off">`
+    + `<div id="crsp-chs" class="crsp-chs">${crSchPickChips()}</div>`
+    + `<div class="crsp-cr"><span id="crsp-cnt"></span><button type="button" id="crsp-clr" class="crsp-clr" onclick="crSchPickClear()">✕ Tout effacer</button></div>`
+    + `<div class="crsp-list" id="crsp-lst"></div>`
     + `<div style="padding-top:10px;"><button type="button" class="cr-btn primary" style="width:100%;padding:14px;" onclick="crSchNew(crSchTgt)">＋ Créer un nouveau schéma</button></div>`;
+  crSchPickUpd(true);
 }
 // Aperçu avant réutilisation : tous les temps du schéma + son descriptif, puis « Utiliser ce schéma »
 function crSchPrev(id) {
