@@ -1,9 +1,9 @@
-// Prépa U15 HBCCS — js/34-cycle.js — dernière modification : version z120 (13/12/2026)
+// Prépa U15 HBCCS — js/34-cycle.js — dernière modification : version z121 (13/12/2026)
 // ===================== RAPPEL DU CYCLE (planning annuel) =====================
 // Le planning vit dans un Google Sheet (onglet « Cycles »). Stephen le « publie sur le web » en CSV : l'appli lit ce lien (lecture seule),
 // repère le cycle en cours d'après la date du jour, et y rattache les séances de l'appli (thème, titre, comportements attendus) par leur date.
 // Rien n'est écrit dans le Sheet. Lien enregistré dans app_settings (clé cycles_csv_url). Écrit pour les navigateurs anciens (pas de ?. ni ??).
-var cyState = { rows: null, plans: null, at: 0, err: '', busy: false };
+var cyState = { rows: null, plans: null, at: 0, err: '', busy: false, open: false };
 
 function cyParseCsv(txt) { // CSV avec guillemets, retours à la ligne dans les cellules, virgules ou points-virgules
   var rows = [], row = [], cell = '', q = false, i, c, sep = ',';
@@ -88,10 +88,10 @@ function cyHtml(f, plans, compact) {
   var list = (plans || []);
   list.forEach(function (p) { if (p.status === 'terminee') done++; });
   var k = (cyState.rows || []).indexOf(c) + 1;
-  h += '<div class="cy-card"><div class="cy-top"><span>🔄 Cycle en cours' + (c.n ? ' · n° ' + cyEsc(c.n) : '') + (c.phase ? ' · ' + cyEsc(c.phase) : '') + '</span><b>' + done + ' / ' + c.nb + ' séances</b></div>' +
+  h += '<details class="cy-card cy-fold"' + (cyState.open ? ' open' : '') + ' ontoggle="cyState.open=this.open"><summary><div class="cy-top"><span>🔄 Cycle en cours' + (c.n ? ' · n° ' + cyEsc(c.n) : '') + (c.phase ? ' · ' + cyEsc(c.phase) : '') + '</span><b>' + done + ' / ' + c.nb + ' séances</b></div>' +
     '<div class="cy-nm">' + cyEsc(c.name) + '</div><div class="cy-sub">du ' + cyFr(c.debut) + ' au ' + cyFr(c.fin) + '</div>';
   var pct = Math.min(100, Math.round(done / c.nb * 100));
-  h += '<div class="cy-bar"><i style="width:' + pct + '%"></i></div>';
+  h += '<div class="cy-bar"><i style="width:' + pct + '%"></i></div><div class="cy-more">▾ Voir le détail du cycle</div></summary>';
   if (c.adj) h += '<div class="cy-adj"><b>Réellement :</b> ' + cyEsc(c.adj) + '</div>';
   if (f.next) h += '<div class="cy-nx">Ensuite : <b>' + cyEsc(f.next.name) + '</b> (dès le ' + cyFr(f.next.debut) + ')</div>';
   if (!compact) {
@@ -99,7 +99,7 @@ function cyHtml(f, plans, compact) {
       '<details class="cy-det" data-cy="seances" open><summary>Séances de ce cycle (' + list.length + ')</summary>' + (list.length ? list.map(cySeanceLi).join('') : '<div class="cy-sub" style="padding:6px 0;">Aucune séance datée dans cette période pour l\'instant.</div>') + '</details>';
   }
   if (cyState.err === 'cache') h += '<div class="cy-sub">Planning enregistré sur cet appareil (pas de connexion).</div>';
-  return h + '</div>';
+  return h + '</details>';
 }
 async function cyRefresh() {
   var box = document.getElementById('dash-cycle-box'), mini = document.getElementById('cy-mini');
