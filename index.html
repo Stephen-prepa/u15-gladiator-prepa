@@ -906,6 +906,7 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
       <div class="cs-box" id="cs-box-dashboard" style="background:var(--gris-fonce);border-radius:10px;padding:14px;">
         <h3 style="font-size:14px;font-weight:800;color:var(--blanc);margin-bottom:2px;">🏠 Bonjour <span id="dash-coach-name"></span> 👋</h3>
 
+        <div id="dash-cycle-box" style="margin-top:14px;"></div>
         <div id="dash-next-match-box" style="margin-top:14px;"></div>
 
         <div class="section-title" style="margin-top:18px;">Accès rapide</div>
@@ -1018,6 +1019,7 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
         <div id="cr-list-view">
           <div style="font-size:11px;color:var(--gris-texte);margin-bottom:12px;">Prépare tes séances : type, durée et déroulé en blocs, schémas animés, puis fiche PDF. Partagé entre les coachs, invisible des joueurs.</div>
           <div id="cr-sync" style="font-size:11px;color:var(--gris-texte);margin:-6px 0 10px;"></div>
+          <div id="cy-mini"></div>
           <button type="button" class="cr-btn primary" style="width:100%;padding:14px;font-size:15px;" onclick="crOpenTemplates()">＋ Créer une séance</button>
           <div id="cr-filters" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 10px;"></div>
           <div id="cr-legend" class="cr-legend"></div>
@@ -1231,6 +1233,14 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
         </div>
         <div class="rg-col">
 
+<details class="rg-cat" id="cy-box" data-rg="cy" ontoggle="if(this.open&&typeof cySettingsFill==='function')cySettingsFill()">
+          <summary><span class="rg-ttl">🔄 Cycles<small>Planning annuel (Google Sheet)</small></span></summary>
+          <div class="rg-body">
+          <div style="font-size:12px;color:var(--gris-texte);margin-bottom:8px;">Dans ton Google Sheet : Fichier › Partager › Publier sur le web › choisis l'onglet « Cycles » et le format « Valeurs séparées par des virgules (.csv) » › Publier, puis copie le lien ici. L'appli ne fait que lire : elle n'écrit jamais dans ton Sheet.</div>
+          <input type="url" id="cy-url" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&single=true&output=csv" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:var(--noir);color:var(--blanc);font-size:13px;margin-bottom:8px;">
+          <button onclick="cySettingsSave()" style="width:100%;padding:10px;border:none;border-radius:8px;background:var(--jaune);color:var(--c-onacc,#1a1a1a);font-weight:800;cursor:pointer;">Enregistrer et tester</button>
+          <div id="cy-msg" style="font-size:12px;text-align:center;margin-top:8px;min-height:16px;"></div>
+          </div></details>
 <details class="rg-cat" id="hl-box" data-rg="hl" ontoggle="if(this.open&&typeof hlRenderUi==='function')hlRenderUi()">
           <summary><span class="rg-ttl">📴 Mode terrain (hors ligne)<small>Retrouver mes séances sans réseau</small></span></summary>
           <div class="rg-body">
@@ -1449,6 +1459,7 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
 <script src="js/31-animer-replay.js"></script>
 <script src="js/32-sociogramme.js"></script>
 <script src="js/33-hors-ligne.js"></script>
+<script src="js/34-cycle.js"></script>
 <script src="js/19-init.js"></script>
 </body>
 </html>
