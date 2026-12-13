@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/25-analyse.js — dernière modification : version z115 (08/12/2026)
+// Prépa U15 HBCCS — js/25-analyse.js — dernière modification : version z119 (13/12/2026)
 // ===================== ANALYSE (carte « 🔬 Analyse » de l'accueil, visible seulement pour le coach qui l'a activée) =====================
 // Écran réservé aux coachs : poules de SUIVI (équipes qu'on rencontrera en phase 2 mais qu'on ne connaît que par leur phase 1),
 // leurs classements, et — dans les versions suivantes — probabilités de victoire et fiches des joueurs adverses.
@@ -95,7 +95,14 @@ async function anLoad() {
       if (part.length < 1000) break; off += 1000;
     }
     try { var rn = await fetch(SB_URL + '/rest/v1/match_notes?select=*&order=created_at.asc&limit=1000', { headers: H }); anState.notes = rn.ok ? await rn.json() : []; } catch (e0) { anState.notes = []; }
-    anState.data = { sources: await r[0].json(), poule: await r[1].json(), adv: adv };
+    var us = [], jn = {};   // z119 : nos joueurs (feuilles de nos matchs) + leurs noms, pour la fiche « Notre équipe »
+    try {
+      var ru = await fetch(SB_URL + '/rest/v1/player_match_stats?select=fdm_code,equipe,licence,numero,buts,buts_7m,tirs,arrets,avertissements,deux_min,disqualifications&limit=1000', { headers: H });
+      if (ru.ok) us = await ru.json();
+      var rj = await fetch(SB_URL + '/rest/v1/ffhb_joueurs?select=licence,nom&limit=1000', { headers: H });
+      if (rj.ok) (await rj.json()).forEach(function (j) { jn[j.licence] = j.nom; });
+    } catch (e1) { us = []; }
+    anState.data = { sources: await r[0].json(), poule: await r[1].json(), adv: adv, us: us, jn: jn };
     anState.M = anBuild(anState.data);
     if (anState.first || !anState.M.keys[anState.ti]) { anState.first = false; anPickDefault(); }
     anRender();
@@ -118,7 +125,7 @@ function anRender() {
   Array.prototype.forEach.call(box.querySelectorAll('details[data-an]'), function (el) { open[el.getAttribute('data-an')] = el.open; });
   var rep = document.getElementById('an-report'), repHtml = rep ? rep.innerHTML : '';
   var html;
-  if (anState.view === 'our' && anState.M) html = anOurHtml();
+  if (anState.view === 'our' && anState.M) html = anOurTeamView();
   else html = anTopHtml(d) + (anState.menu ? anMenuHtml(d) : '') + (anState.M ? anTeamView(d) : '');
   box.innerHTML = html;
   Array.prototype.forEach.call(box.querySelectorAll('details[data-an]'), function (el) { if (open[el.getAttribute('data-an')]) el.open = true; });
@@ -157,6 +164,12 @@ function anBuild(d) {
     b.ms.push(Object.assign({}, base, { opp: p.team1, oppK: anTK(p.team1), home: false, gf: p.score2, ga: p.score1, tiers: tiers ? tiers.map(function (t) { return [t[1], t[0]]; }) : null, ht: p.ht1 !== null && p.ht1 !== undefined ? [p.ht2, p.ht1] : null }));
   });
   (d.adv || []).forEach(function (r) { var k = anTK(r.team); if (teams[k]) teams[k].rows.push(r); });
+  // z119 : nos joueurs → la fiche de notre équipe (rattachés par le code de la feuille de match)
+  var fdmKey = {}; order.forEach(function (k) { if (k.indexOf(AN_US) !== -1) teams[k].ms.forEach(function (m) { if (m.fdm) fdmKey[m.fdm] = k; }); });
+  (d.us || []).forEach(function (r) {
+    var k = fdmKey[r.fdm_code]; if (!k) return;
+    teams[k].rows.push({ fdm_code: r.fdm_code, team: teams[k].name, licence: r.licence, nom: (d.jn && d.jn[r.licence]) || (r.numero !== null && r.numero !== undefined ? 'Joueur n° ' + r.numero : 'Joueur'), numero: r.numero, buts: r.buts || 0, buts_7m: r.buts_7m || 0, tirs: r.tirs || 0, arrets: r.arrets || 0, avertissements: r.avertissements || 0, deux_min: r.deux_min || 0, disqualifications: r.disqualifications || 0 });
+  });
   // nom d'affichage = le plus fréquent
   order.forEach(function (k) { var t = teams[k], best = 0; Object.keys(t.names).forEach(function (n) { if (t.names[n] > best) { best = t.names[n]; t.name = n; } }); });
   var M = { teams: teams, keys: order.filter(function (k) { return k.indexOf(AN_US) === -1; }), srcById: srcById };
@@ -387,8 +400,8 @@ function anMenuHtml(d) {
 function anColorCls(name) { var h = 0, i; for (i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 8; return 'an-c' + h; }
 function anTopHtml(d) {
   return '<div class="an-tools"><span class="an-stamp">' + msEsc(anStamp(d)) + '</span>' +
-    '<button class="an-ic" title="Notre équipe : points forts et faibles" onclick="anOpenOur()">📝</button>' +
-    '<button class="an-ic' + (anState.menu ? ' on' : '') + '" title="Autres poules, classements, liens" onclick="anMenu()">⚙️</button></div><div id="an-report"></div>';
+
+    '<button class="an-ic' + (anState.menu ? ' on' : '') + '" title="Autres poules, classements, liens" onclick="anMenu()">⚙️</button></div><div class="an-ours"><span>Notre équipe :</span><button class="ms-chip" onclick="anOpenOur(1)">Équipe 1</button><button class="ms-chip" onclick="anOpenOur(2)">Équipe 2</button></div><div id="an-report"></div>';
 }
 function anEqCards() {
   var M = anState.M;
@@ -449,7 +462,7 @@ function anGauges(t) {
     (st.n < 4 ? '<div class="an-warn">Seulement ' + st.n + ' match(s) lu(s) : les jauges sont à prendre avec prudence.</div>' : '');
 }
 function anRow(lab, cls, txt) { return '<div class="an-r"><span>' + lab + '</span>' + anVal(cls, txt) + '</div>'; }
-function anTabVue(t) {
+function anTabVue(t, ours) {
   var M = anState.M, st = t.st;
   if (!st.n) return anNoData(t);
   var C = function (m, v, inv) { return anCls(M, m, v, inv); };
@@ -471,7 +484,7 @@ function anTabVue(t) {
     anRow('Matchs serrés (≤ 3 buts)', 'b', st.close + ' / ' + st.n) + '</div>';
   var right = '<div class="an-right"><h4>Bilan des matchs lus</h4><div class="an-big"><div><small>Matchs</small><b>' + st.n + '</b><em>' + anRec(st) + '</em></div><div><small>Marqués</small><b>' + Math.round(st.gf * st.n) + '</b><em>' + anF1(st.gf) + ' / match</em></div><div><small>Encaissés</small><b>' + Math.round(st.ga * st.n) + '</b><em>' + anF1(st.ga) + ' / match</em></div></div>' +
     '<h4 class="an-h2">Calendrier restant</h4>' + anRemaining(t) + '<h4 class="an-h2">Comparé aux équipes suivies</h4>' + anBarsCmp(t) + '</div>';
-  return anGauges(t) + anVideos(t) + '<div class="an-body">' + attaque + defense + profil + right + '</div>' + anWatch(t);
+  return anGauges(t) + anVideos(t) + '<div class="an-body">' + attaque + defense + profil + right + '</div>' + anWatch(t, ours);
 }
 function anNoData(t) {
   return '<div class="an-body" style="grid-template-columns:1fr"><div class="an-col"><div class="an-na" style="padding:14px 0;">Aucun match joué n\'a encore été lu pour cette équipe : elle vient sans doute d\'une poule que tu ne suis pas, ou sa phase 2 n\'a pas commencé. ' +
@@ -493,7 +506,7 @@ function anBarsCmp(t) {
     '<div class="an-na" style="font-size:10px;">Rang sur 100 parmi les ' + (M.dist.gf || []).length + ' équipes suivies (100 = meilleur).</div>';
 }
 function anStars(n) { var s = ''; for (var i = 0; i < 5; i++) s += i < n ? '★' : '☆'; return '<span class="an-st">' + s + '</span>'; }
-function anWatch(t) {
+function anWatch(t, ours) {
   var st = t.st; if (!st.games || !st.players.length) return '<div class="an-bt"><div><h4>Joueurs à surveiller</h4><div class="an-na">Feuilles de match pas encore lues pour cette équipe.</div></div><div></div></div>';
   var top = st.players.filter(function (p) { return p.buts > 0; }).slice(0, 4);
   var rows = top.map(function (p) {
@@ -503,7 +516,7 @@ function anWatch(t) {
   var gk = st.gk ? '<tr><td class="l">' + (st.gk.num !== null && st.gk.num !== undefined ? 'N° ' + st.gk.num + ' — ' : '') + msEsc(st.gk.nom) + ' <span class="an-na">(gardien)</span></td><td colspan="2">' + anF1(st.gk.arrets / st.gk.g) + ' arrêts / match</td><td>–</td><td>' + st.gk.deux + '</td><td>' + anStars(st.gk.arrets / st.gk.g >= 9 ? 5 : (st.gk.arrets / st.gk.g >= 7 ? 4 : (st.gk.arrets / st.gk.g >= 5 ? 3 : (st.gk.arrets / st.gk.g >= 3 ? 2 : 1)))) + '</td></tr>' : '';
   return '<div class="an-bt"><div><h4>Joueurs à surveiller</h4><table class="an-mini"><tr><th class="l">Joueur</th><th>Buts</th><th>Par match</th><th>7 m</th><th>2 min</th><th>Poids</th></tr>' + rows + gk + '</table>' +
     '<div class="an-na" style="font-size:10px;margin-top:4px;">Sur ' + st.games + ' feuille(s) de match lue(s). « Poids » = part des buts de l\'équipe.</div></div>' +
-    '<div><h4>Clés du match contre eux</h4>' + anKeys(t) + '</div></div>';
+    (ours ? '<div></div>' : '<div><h4>Clés du match contre eux</h4>' + anKeys(t) + '</div>') + '</div>';
 }
 function anKeys(t) {
   var M = anState.M, st = t.st, k = [];
@@ -640,15 +653,34 @@ async function anNoteDel(id) {
   } catch (e) { window.alert('Suppression impossible — réessaie.'); }
 }
 // ---- Page « Notre équipe » : toutes les notes « nous », avec les étiquettes qui reviennent le plus ----
-function anOurHtml() {
+function anOurNotesBody() {
   var M = anState.M, ns = (anState.notes || []).filter(function (n) { return n.cote === 'nous'; });
-  var h = '<div class="an-fiche"><div class="an-hd"><div class="an-id"><div class="an-tags">Notre équipe</div><div class="an-nm">Points forts / points faibles</div><div class="an-sub">' + ns.length + ' note(s) saisie(s) par les coachs, tous adversaires confondus</div></div><div class="an-nav"><button onclick="anClose()">✕</button></div></div>';
-  if (!ns.length) return h + '<div class="an-body" style="grid-template-columns:1fr"><div class="an-col an-na">Aucune note pour l\'instant : ouvre la fiche d\'un adversaire, onglet « Notes ».</div></div></div>';
+  if (!ns.length) return '<div class="an-body" style="grid-template-columns:1fr"><div class="an-col an-na">Aucune note pour l\'instant : ouvre la fiche d\'un adversaire, onglet « Notes ».</div></div>';
   var cnt = function (type) { var c = {}; ns.filter(function (n) { return n.type === type && n.tag; }).forEach(function (n) { c[n.tag] = (c[n.tag] || 0) + 1; }); return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).map(function (k) { return '<span class="an-tag">' + msEsc(k) + ' × ' + c[k] + '</span>'; }).join(' ') || '<span class="an-na">–</span>'; };
   var list = function (type) { return ns.filter(function (n) { return n.type === type; }).sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); }).map(function (n) { var t = M.teams[n.team_key]; return '<div class="an-note-l ' + type + '"><b>' + msEsc(t ? t.name : n.team_key) + '</b> — ' + (n.tag ? '<span class="an-tag">' + msEsc(n.tag) + '</span> ' : '') + msEsc(n.texte || '') + '<small>' + (n.manche || '') + (n.auteur ? ' · ' + msEsc(n.auteur) : '') + '</small></div>'; }).join(''); };
-  return h + '<div class="an-body" style="grid-template-columns:1fr 1fr"><div class="an-col"><h4>💪 Points forts qui reviennent</h4><div class="an-tagrow">' + cnt('fort') + '</div>' + list('fort') + '</div><div class="an-col"><h4>⚠️ Points faibles qui reviennent</h4><div class="an-tagrow">' + cnt('faible') + '</div>' + list('faible') + '</div></div></div>';
+  return '<div class="an-body" style="grid-template-columns:1fr 1fr"><div class="an-col"><h4>💪 Points forts qui reviennent (' + ns.length + ' note' + (ns.length > 1 ? 's' : '') + ' en tout)</h4><div class="an-tagrow">' + cnt('fort') + '</div>' + list('fort') + '</div><div class="an-col"><h4>⚠️ Points faibles qui reviennent</h4><div class="an-tagrow">' + cnt('faible') + '</div>' + list('faible') + '</div></div>';
 }
-function anOpenOur() { anState.view = 'our'; window.scrollTo(0, 0); anRender(); }
+// z119 : fiche « Notre équipe » (équipe 1 ou 2), mêmes onglets que la fiche d'un adversaire
+function anOurKeys() {
+  var M = anState.M, ks = Object.keys(M.teams).filter(function (k) { return k.indexOf(AN_US) !== -1; });
+  ks.sort(function (a, b) { return (M.teams[a].name || a).localeCompare(M.teams[b].name || b); });
+  return ks;
+}
+function anOurKeyFor(eq) { var ks = anOurKeys(), i; for (i = 0; i < ks.length; i++) { if (new RegExp('\\b' + eq + '$').test(ks[i])) return ks[i]; } return ks[eq - 1] || ks[0] || null; }
+function anOurTab(t) { anState.otab = t; anRender(); }
+function anOurSel(eq) { anState.oq = anOurKeyFor(eq); anRender(); }
+function anOurTeamView() {
+  var M = anState.M, k = anState.oq && M.teams[anState.oq] ? anState.oq : anOurKeyFor(1);
+  if (!k) return '<div class="an-fiche"><div class="an-hd"><div class="an-id"><div class="an-tags">Notre équipe</div><div class="an-nm">Aucune donnée</div></div><div class="an-nav"><button onclick="anClose()">✕</button></div></div><div class="an-body" style="grid-template-columns:1fr"><div class="an-col an-na">Nos poules ne sont pas encore lues : appuie sur ↻ (page d\'accueil).</div></div></div>';
+  var t = M.teams[k], tab = anState.otab || 'vue', st = t.st, keys = anOurKeys();
+  var sel = keys.map(function (x) { var q = M.teams[x]; return '<button class="ms-chip' + (x === k ? ' on' : '') + '" onclick="anOurSel(' + (parseInt((x.match(/(\d)$/) || [0, 1])[1], 10) || 1) + ')">' + msEsc(q.name.replace(/^CLERMONT SALAGOU\s*(HBC)?\s*/i, 'Équipe ')) + '</button>'; }).join('');
+  var tabs = [['vue', 'Vue d\'ensemble'], ['joueurs', 'Joueurs'], ['cal', 'Calendrier'], ['notes', 'Notes']];
+  var tb = '<div class="an-tabs">' + tabs.map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" onclick="anOurTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+  var body = tab === 'joueurs' ? anTabPlayers(t) : (tab === 'cal' ? anTabCal(t) : (tab === 'notes' ? anOurNotesBody() : anTabVue(t, true)));
+  var hd = '<div class="an-hd"><div class="an-id"><div class="an-tags">Notre équipe</div><div class="an-nm">' + msEsc(t.name) + '</div><div class="an-sub">' + (st.n ? anRec(st) : 'aucun match lu') + '</div></div><div class="an-nav"><button onclick="anClose()">✕</button></div></div>';
+  return '<div class="an-fiche">' + hd + '<div class="an-ours" style="margin:6px 0 8px;">' + sel + '</div>' + anTiles(t) + tb + body + '</div>';
+}
+function anOpenOur(eq) { anState.view = 'our'; anState.oq = anOurKeyFor(eq || 1); anState.otab = 'vue'; window.scrollTo(0, 0); anRender(); }
 
 // ---- Classement d'une poule (poules de suivi, puis nos poules pour comparer) ----
 function anPouleHtml(d) {
