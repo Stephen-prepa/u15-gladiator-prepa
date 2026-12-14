@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z123 (14/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z124 (14/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -28,8 +28,8 @@ const CR_TEMPLATES = [
 ];
 let crPlans = [], crFromCache = 0; // crFromCache : date de la copie hors ligne affichée (0 = données à jour du serveur)
 let crFilter = 'toutes';
-// Code couleur des séances (z44) : rouge = défense, bleu = attaque, vert = motricité / manipulation, violet = technique individuelle, mixte (bleu|rouge) = attaque + défense
-const CR_COULEURS = [['rouge', 'Défense'], ['bleu', 'Attaque'], ['vert', 'Motricité / manipulation'], ['violet', 'Technique individuelle'], ['mixte', 'Attaque + défense']];
+// Code couleur des séances (z44) : rouge = défense, bleu = attaque, vert = motricité / manipulation, violet = technique individuelle, mixte (bleu|rouge) = attaque + défense, orange = changement de statut (z124)
+const CR_COULEURS = [['rouge', 'Défense'], ['bleu', 'Attaque'], ['vert', 'Motricité / manipulation'], ['violet', 'Technique individuelle'], ['mixte', 'Attaque + défense'], ['orange', 'Changement de statut']];
 let crColF = '';
 // Tri de la liste par date de séance (z45) : récentes d'abord par défaut ; sans date à la fin
 let crSortDesc = true;

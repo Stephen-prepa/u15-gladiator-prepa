@@ -1424,18 +1424,18 @@ html .cr-fiche-page[data-sc="vert"]{--sc:#1e8a4c;--sc2:#6bb88e;} html .cr-fiche-
 .cr-leg i,.cr-colchip i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sc);}
 .cr-leg.on,.cr-colchip.on{border-color:var(--sc);color:var(--sc);background:rgba(127,140,170,.12);font-weight:800;}
 .cr-colrow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px;} .cr-colchip{font-size:12px;padding:7px 11px;}
-.cr-c2-card[data-sc="rouge"],.cr-c2-card[data-sc="bleu"],.cr-c2-card[data-sc="vert"],.cr-c2-card[data-sc="violet"],.cr-c2-card[data-sc="mixte"]{border-left:5px solid var(--sc);}
+.cr-c2-card[data-sc="rouge"],.cr-c2-card[data-sc="bleu"],.cr-c2-card[data-sc="vert"],.cr-c2-card[data-sc="violet"],.cr-c2-card[data-sc="orange"],.cr-c2-card[data-sc="mixte"]{border-left:5px solid var(--sc);}
 .cr-c2-card[data-sc] .cr-c2-t{color:var(--sc);}
 .cr-sc-pill{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:1px 7px;border:1px solid var(--sc);color:var(--sc);}
-#cr-head-title[data-sc="rouge"],#cr-head-title[data-sc="bleu"],#cr-head-title[data-sc="vert"],#cr-head-title[data-sc="violet"],#cr-head-title[data-sc="mixte"]{color:var(--sc) !important;}
-#cr-lect[data-sc="rouge"] .crl-top,#cr-lect[data-sc="bleu"] .crl-top,#cr-lect[data-sc="vert"] .crl-top,#cr-lect[data-sc="violet"] .crl-top,#cr-lect[data-sc="mixte"] .crl-top{border-bottom:3px solid var(--sc);}
-#cr-lect[data-sc="rouge"] .crl-head h2,#cr-lect[data-sc="bleu"] .crl-head h2,#cr-lect[data-sc="vert"] .crl-head h2,#cr-lect[data-sc="violet"] .crl-head h2,#cr-lect[data-sc="mixte"] .crl-head h2{color:var(--sc);}
-#cr-lect[data-sc="rouge"] .crl-theme,#cr-lect[data-sc="bleu"] .crl-theme,#cr-lect[data-sc="vert"] .crl-theme,#cr-lect[data-sc="violet"] .crl-theme,
-#cr-lect[data-sc="rouge"] .crl-ttl small,#cr-lect[data-sc="bleu"] .crl-ttl small,#cr-lect[data-sc="vert"] .crl-ttl small,#cr-lect[data-sc="violet"] .crl-ttl small,#cr-lect[data-sc="mixte"] .crl-ttl small{color:var(--sc2);}
-.cr-fiche-page[data-sc="rouge"] h1,.cr-fiche-page[data-sc="bleu"] h1,.cr-fiche-page[data-sc="vert"] h1,.cr-fiche-page[data-sc="violet"] h1,
-.cr-fiche-page[data-sc="rouge"] .cr-fiche-h,.cr-fiche-page[data-sc="bleu"] .cr-fiche-h,.cr-fiche-page[data-sc="vert"] .cr-fiche-h,.cr-fiche-page[data-sc="violet"] .cr-fiche-h,.cr-fiche-page[data-sc="mixte"] .cr-fiche-h{color:var(--sc);}
-.cr-fiche-page[data-sc="rouge"] .cr-fiche-sub,.cr-fiche-page[data-sc="bleu"] .cr-fiche-sub,.cr-fiche-page[data-sc="vert"] .cr-fiche-sub,.cr-fiche-page[data-sc="violet"] .cr-fiche-sub,.cr-fiche-page[data-sc="mixte"] .cr-fiche-sub{color:var(--sc2);}
-.cr-fiche-page[data-sc="rouge"] .cr-fiche-rule,.cr-fiche-page[data-sc="bleu"] .cr-fiche-rule,.cr-fiche-page[data-sc="vert"] .cr-fiche-rule,.cr-fiche-page[data-sc="violet"] .cr-fiche-rule,.cr-fiche-page[data-sc="mixte"] .cr-fiche-rule{background:linear-gradient(90deg,var(--sc) 82%,var(--sc2) 82%);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+#cr-head-title[data-sc="rouge"],#cr-head-title[data-sc="bleu"],#cr-head-title[data-sc="vert"],#cr-head-title[data-sc="violet"],#cr-head-title[data-sc="orange"],#cr-head-title[data-sc="mixte"]{color:var(--sc) !important;}
+#cr-lect[data-sc="rouge"] .crl-top,#cr-lect[data-sc="bleu"] .crl-top,#cr-lect[data-sc="vert"] .crl-top,#cr-lect[data-sc="violet"] .crl-top,#cr-lect[data-sc="orange"] .crl-top,#cr-lect[data-sc="mixte"] .crl-top{border-bottom:3px solid var(--sc);}
+#cr-lect[data-sc="rouge"] .crl-head h2,#cr-lect[data-sc="bleu"] .crl-head h2,#cr-lect[data-sc="vert"] .crl-head h2,#cr-lect[data-sc="violet"] .crl-head h2,#cr-lect[data-sc="orange"] .crl-head h2,#cr-lect[data-sc="mixte"] .crl-head h2{color:var(--sc);}
+#cr-lect[data-sc="rouge"] .crl-theme,#cr-lect[data-sc="bleu"] .crl-theme,#cr-lect[data-sc="vert"] .crl-theme,#cr-lect[data-sc="violet"] .crl-theme,#cr-lect[data-sc="orange"] .crl-theme,
+#cr-lect[data-sc="rouge"] .crl-ttl small,#cr-lect[data-sc="bleu"] .crl-ttl small,#cr-lect[data-sc="vert"] .crl-ttl small,#cr-lect[data-sc="violet"] .crl-ttl small,#cr-lect[data-sc="orange"] .crl-ttl small,#cr-lect[data-sc="mixte"] .crl-ttl small{color:var(--sc2);}
+.cr-fiche-page[data-sc="rouge"] h1,.cr-fiche-page[data-sc="bleu"] h1,.cr-fiche-page[data-sc="vert"] h1,.cr-fiche-page[data-sc="violet"] h1,.cr-fiche-page[data-sc="orange"] h1,
+.cr-fiche-page[data-sc="rouge"] .cr-fiche-h,.cr-fiche-page[data-sc="bleu"] .cr-fiche-h,.cr-fiche-page[data-sc="vert"] .cr-fiche-h,.cr-fiche-page[data-sc="violet"] .cr-fiche-h,.cr-fiche-page[data-sc="orange"] .cr-fiche-h,.cr-fiche-page[data-sc="mixte"] .cr-fiche-h{color:var(--sc);}
+.cr-fiche-page[data-sc="rouge"] .cr-fiche-sub,.cr-fiche-page[data-sc="bleu"] .cr-fiche-sub,.cr-fiche-page[data-sc="vert"] .cr-fiche-sub,.cr-fiche-page[data-sc="violet"] .cr-fiche-sub,.cr-fiche-page[data-sc="orange"] .cr-fiche-sub,.cr-fiche-page[data-sc="mixte"] .cr-fiche-sub{color:var(--sc2);}
+.cr-fiche-page[data-sc="rouge"] .cr-fiche-rule,.cr-fiche-page[data-sc="bleu"] .cr-fiche-rule,.cr-fiche-page[data-sc="vert"] .cr-fiche-rule,.cr-fiche-page[data-sc="violet"] .cr-fiche-rule,.cr-fiche-page[data-sc="orange"] .cr-fiche-rule,.cr-fiche-page[data-sc="mixte"] .cr-fiche-rule{background:linear-gradient(90deg,var(--sc) 82%,var(--sc2) 82%);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 /* z44 : place de la légende des couleurs dans la grille de la liste des séances */
 #cr-legend{grid-column:1 / -1;grid-row:3;margin:0;}
 #cr-search,#cr-cat-filter{grid-row:4;}
@@ -2051,3 +2051,6 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .rn-ed:focus{border-color:var(--jaune);}
 .rn-ed h3,.rn-view h3{font-size:15px;font-weight:900;margin:8px 0 4px;} .rn-ed ul,.rn-ed ol,.rn-view ul,.rn-view ol{margin:4px 0 4px 22px;padding:0;} .rn-ed p,.rn-view p{margin:0 0 6px;}
 .cr-fx-notes{margin-top:10px;} .cr-fx-notes h4{font-size:12px;margin:0 0 4px;} .rn-view{font-size:13px;line-height:1.45;}
+
+/* z124 : couleur « Changement de statut » (orange) */
+[data-sc="orange"]{--sc:#d9730d;--sc2:#eeaa66;} html[data-coach="dark"] [data-sc="orange"]{--sc:#ff9f43;--sc2:#ffc78f;} html .cr-fiche-page[data-sc="orange"]{--sc:#d9730d;--sc2:#eeaa66;}
