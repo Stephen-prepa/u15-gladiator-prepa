@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z113 (04/12/2026)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z123 (14/12/2026)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -286,7 +286,7 @@ function crRenderExView() {
       <div class="cr-list-t" style="margin-top:14px;">Schéma GB${x.gb.schemaLib && x.gb.schemaLib.drawings.length > 1 ? ' · ' + x.gb.schemaLib.drawings.length + ' étapes' : ''}</div>${crSchemaCard(x.gb, 'gb')}</div>`;
   const nSteps = x.schemaLib && x.schemaLib.drawings ? x.schemaLib.drawings.length : 0;
   const kd = crKind(x), kindBar = `<div class="cr-kindbar"><span>Type</span>${Object.keys(CR_KINDS).map(k => `<button type="button" class="cr-chip ${kd === k ? 'on' : ''}" onclick="crExKind('${k}')">${CR_KINDS[k].icon} ${CR_KINDS[k].short}</button>`).join('')}</div>`;
-  const typeCard = kd === 'jeu' ? crJeuHtml(x) : kd === 'renfo' ? crRfHtml(x) : '';
+  const typeCard = (kd === 'jeu' ? crJeuHtml(x) : kd === 'renfo' ? crRfHtml(x) : '') + ((kd === 'jeu' || kd === 'renfo') && typeof rnEditorHtml === 'function' ? rnEditorHtml(x) : '');   // z123 : notes libres
   ev.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
       <button type="button" class="cr-btn" onclick="crCloseEx()">← Séance</button>
@@ -395,5 +395,5 @@ function crFicheEx(x, num, bname, bi, ei, live) {
   const top = multi ? `<div>${figs}</div>${factsBox ? `<div style="margin-top:10px;">${factsBox}</div>` : ''}`
     : (figs ? `<div class="cr-fiche-body"><div>${figs}</div><div>${factsBox}</div></div>` : factsBox);
   return `<article class="cr-fx" id="crfx-${x.id}"><div class="cr-fx-head"><span class="cr-fx-n">${num}</span><div><small>${crEsc(bname || '')}</small><b>${crEsc(x.name || 'Exercice')}</b></div><span class="cr-fx-d">${x.minutes ? crFmtDur(x.minutes) : ''}</span>${live ? `<button type="button" class="cr-fx-edit no-print" onclick="crFicheEdit(${bi},${ei})" aria-label="Modifier l'exercice">✎</button>` : ''}</div>
-    ${top}${kd === 'renfo' ? crFicheRenfo(x) : ''}<div class="cr-fx-lists">${lists}</div>${gb}${vids}</article>`;
+    ${top}${kd === 'renfo' ? crFicheRenfo(x) : ''}${(kd === 'renfo' || kd === 'jeu') && typeof rnFiche === 'function' ? rnFiche(x) : ''}<div class="cr-fx-lists">${lists}</div>${gb}${vids}</article>`;
 }

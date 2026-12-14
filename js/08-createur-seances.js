@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z122 (14/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z123 (14/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -660,6 +660,7 @@ function crExChips(x) {
   if (crTxt(x.space)) ch('📏 ' + crEsc(x.space));
   const eq = crEquipText(crNormEquip(x.equipment).concat(parseInt(x.balls, 10) > 0 ? [{ name: 'Ballons', qty: parseInt(x.balls, 10) }] : [])); if (eq) ch('🏐 ' + crEsc(eq.length > 46 ? eq.slice(0, 44) + '…' : eq));
   if (kd === 'renfo') ch(crEsc(crKindMeta(x)), 'cnt');
+  if ((kd === 'renfo' || kd === 'jeu') && typeof rnView === 'function' && rnView(x)) ch('📝 notes', 'cnt');
   const nSt = x.schemaLib && x.schemaLib.drawings ? crSchView(x.schemaLib, 1).drawings.length : 0; if (nSt) ch('📐 ' + nSt + ' étape' + (nSt > 1 ? 's' : ''), 'cnt');
   const nc = nb(x.items && x.items.consignes); if (nc) ch(nc + ' consigne' + (nc > 1 ? 's' : ''), 'cnt');
   if (kd === 'jeu') { const nr = nb(x.items && x.items.regles); if (nr) ch(nr + ' règle' + (nr > 1 ? 's' : ''), 'cnt'); }
@@ -1114,7 +1115,7 @@ function crLectRender() {
     const rfR = kd === 'renfo' ? crNormRenfo(x.renfo) : null;
     const rfTxt = (rfR && rfR.format === 'circuit' && rfR.moves.length) ? `<section class="crl-sec"><h3>Circuit</h3><p>Travail <b>${rfR.circuit.work} s</b> · repos <b>${rfR.circuit.rest} s</b> · <b>${rfR.circuit.rounds} tour${rfR.circuit.rounds > 1 ? 's' : ''}</b>${rfR.circuit.rounds > 1 && rfR.circuit.between ? ` (${rfR.circuit.between} s entre les tours)` : ''}<br>Durée ≈ <b>${crRfDurText(crRfCircuitSec(rfR))}</b></p><ol>${rfR.moves.map((m, i) => `<li>${crEsc(m.name || 'Station ' + (i + 1))}</li>`).join('')}</ol></section>` : '';
     const jeuTxt = (kd === 'jeu' && crLectHasSchema(x)) ? crLectJeu(x) : '';
-    txt = (crTxt(x.objective) ? `<section class="crl-obj"><h3>Objectif</h3><p>${crEsc(x.objective).replace(/\n/g, '<br>')}</p></section>` : '') + jeuTxt + rfTxt + disp
+    txt = (crTxt(x.objective) ? `<section class="crl-obj"><h3>Objectif</h3><p>${crEsc(x.objective).replace(/\n/g, '<br>')}</p></section>` : '') + jeuTxt + rfTxt + ((kd === 'renfo' || kd === 'jeu') && typeof rnLect === 'function' ? rnLect(x) : '') + disp
       + L1('comportements', 'Comportements attendus', { cls: 'key' }) + L1('reussite', 'Critères de réussite', { cls: 'key' })
       + (on('consignes') ? crLectList('Consignes', crLectItems(x, 'consignes'), { auto: true }) : '')
       + L1('besoins', 'Besoins') + L1('fonctionnement', 'Fonctionnement') + evo
