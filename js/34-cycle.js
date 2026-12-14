@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/34-cycle.js — dernière modification : version z121 (13/12/2026)
+// Prépa U15 HBCCS — js/34-cycle.js — dernière modification : version z125 (14/12/2026)
 // ===================== RAPPEL DU CYCLE (planning annuel) =====================
 // Le planning vit dans un Google Sheet (onglet « Cycles »). Stephen le « publie sur le web » en CSV : l'appli lit ce lien (lecture seule),
 // repère le cycle en cours d'après la date du jour, et y rattache les séances de l'appli (thème, titre, comportements attendus) par leur date.
@@ -104,8 +104,9 @@ function cyHtml(f, plans, compact) {
 async function cyRefresh() {
   var box = document.getElementById('dash-cycle-box'), mini = document.getElementById('cy-mini');
   if (!box && !mini) return;
-  if (!cyUrl()) {
-    if (typeof appSettings !== 'undefined' && !('cycles_csv_url' in appSettings)) { try { var r0 = await fetch(SB_URL + '/rest/v1/app_settings?key=eq.cycles_csv_url&select=key,value', { headers: SB_HEADERS }); if (r0.ok) (await r0.json()).forEach(function (x) { appSettings[x.key] = x.value; }); } catch (e) {} }
+  if (!cyUrl() || !('cycles_push_url' in appSettings)) {
+    if (typeof appSettings !== 'undefined' && (!('cycles_csv_url' in appSettings) || !('cycles_push_url' in appSettings))) { try { var r0 = await fetch(SB_URL + '/rest/v1/app_settings?key=in.(cycles_csv_url,cycles_push_url,cycles_push_token)&select=key,value', { headers: SB_HEADERS }); if (r0.ok) (await r0.json()).forEach(function (x) { appSettings[x.key] = x.value; }); } catch (e) {} }
+    try { if (localStorage.getItem('cy_push_pending')) cyPushSoon(); } catch (e) {}
     if (!cyUrl()) { if (box) box.innerHTML = '<div class="cy-card"><div class="cy-top"><span>🔄 Cycle en cours</span></div><div class="cy-sub">Planning pas encore relié : Réglages › 🔄 Cycles, colle le lien publié de ton Google Sheet.</div></div>'; if (mini) mini.innerHTML = ''; return; }
   }
   var rows = await cyFetchCycles(); if (!rows) { if (box) box.innerHTML = '<div class="cy-card"><div class="cy-top"><span>🔄 Cycle en cours</span></div><div class="cy-sub" style="color:#e74c3c;">Impossible de lire le planning. Vérifie le lien dans Réglages › 🔄 Cycles.</div></div>'; return; }
@@ -115,7 +116,7 @@ async function cyRefresh() {
   if (mini) { var cc = f.cur, d2 = 0; plans.forEach(function (p) { if (p.status === 'terminee') d2++; }); mini.innerHTML = cc ? '<div class="cy-mini">🔄 <b>' + cyEsc(cc.name) + '</b> · ' + d2 + '/' + cc.nb + ' séances' + (f.next ? ' · ensuite : ' + cyEsc(f.next.name) : '') + '</div>' : ''; }
 }
 // ----- Réglages -----
-function cySettingsFill() { var el = document.getElementById('cy-url'); if (el) el.value = (typeof appSettings !== 'undefined' && appSettings.cycles_csv_url) || ''; }
+function cySettingsFill() { var el = document.getElementById('cy-url'); if (el) el.value = (typeof appSettings !== 'undefined' && appSettings.cycles_csv_url) || ''; var a = document.getElementById('cyp-url'), b = document.getElementById('cyp-tok'); if (a) a.value = (typeof appSettings !== 'undefined' && appSettings.cycles_push_url) || ''; if (b) b.value = (typeof appSettings !== 'undefined' && appSettings.cycles_push_token) || ''; }
 async function cySettingsSave() {
   var el = document.getElementById('cy-url'), msg = document.getElementById('cy-msg'); if (!el || !msg) return;
   var v = el.value.trim();
@@ -130,5 +131,45 @@ async function cySettingsSave() {
     if (v && !rows) { msg.style.color = '#e74c3c'; msg.textContent = 'Lien enregistré, mais je n\'arrive pas à lire le planning : vérifie que c\'est bien l\'onglet « Cycles » publié en CSV.'; }
     else { msg.style.color = 'var(--vert)'; msg.textContent = v ? '✓ Enregistré : ' + rows.length + ' cycle(s) lus.' : '✓ Lien retiré.'; }
     cyRefresh();
+  } catch (e) { msg.style.color = '#e74c3c'; msg.textContent = 'Erreur — réessaie.'; }
+}
+
+// ----- Envoi des séances vers le Google Sheet (onglet « Séances réalisées », via le script Apps Script de Stephen) -----
+// Séances envoyées : terminées + à venir (date d'aujourd'hui ou plus tard, hors archivées et hors modèles). Les brouillons passés ne partent pas.
+var cyPushTimer = 0;
+function cyPushCfg() { var u = (typeof appSettings !== 'undefined' && appSettings.cycles_push_url) ? String(appSettings.cycles_push_url).trim() : '', t = (typeof appSettings !== 'undefined' && appSettings.cycles_push_token) ? String(appSettings.cycles_push_token) : ''; return /^https:\/\/script\.google\.com\//.test(u) && t ? { url: u, token: t } : null; }
+function cyPushSoon() { if (!cyPushCfg()) return; clearTimeout(cyPushTimer); cyPushTimer = setTimeout(function () { cyPushNow(); }, 4000); }
+async function cyPushNow() {
+  var cfg = cyPushCfg(), msg = document.getElementById('cyp-msg'); if (!cfg) return false;
+  try {
+    await ensureCoachSession();
+    var res = await fetch(SB_URL + '/rest/v1/seance_plans?select=id,seance_date,title,theme,status,comportements_attendus&is_template=eq.false&seance_date=not.is.null&seance_date=gte.2026-08-01&order=seance_date.asc&limit=500', { headers: coachAuthHeaders() });
+    if (!res.ok) throw new Error('lecture');
+    var today = cyToday(), list = (await res.json()).filter(function (p) { return p.status === 'terminee' || (p.status !== 'archivee' && p.seance_date >= today); }).map(function (p) {
+      return { date: p.seance_date, title: p.title || '', theme: p.theme || '', statut: p.status === 'terminee' ? 'Terminée' : 'À venir', comp: p.comportements_attendus || '' };
+    });
+    await fetch(cfg.url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: cfg.token, today: today, seances: list }) });
+    try { localStorage.removeItem('cy_push_pending'); localStorage.setItem('cy_push_last', String(Date.now())); } catch (e) {}
+    if (msg) { msg.style.color = 'var(--vert)'; msg.textContent = '✓ ' + list.length + ' séance(s) envoyée(s). Regarde l\'onglet « Séances réalisées » de ton Sheet.'; }
+    return true;
+  } catch (e) {
+    try { localStorage.setItem('cy_push_pending', '1'); } catch (e2) {}
+    if (msg) { msg.style.color = '#e74c3c'; msg.textContent = 'Envoi impossible pour l\'instant : il sera retenté au retour du réseau.'; }
+    return false;
+  }
+}
+window.addEventListener('online', function () { try { if (localStorage.getItem('cy_push_pending')) cyPushSoon(); } catch (e) {} });
+async function cyPushSettingsSave() {
+  var u = document.getElementById('cyp-url'), t = document.getElementById('cyp-tok'), msg = document.getElementById('cyp-msg'); if (!u || !t || !msg) return;
+  var url = u.value.trim(), tok = t.value;
+  if (url && !/^https:\/\/script\.google\.com\//.test(url)) { msg.style.color = '#e74c3c'; msg.textContent = 'Le lien doit commencer par https://script.google.com/ (lien de l\'application web du script).'; return; }
+  if (url && !tok) { msg.style.color = '#e74c3c'; msg.textContent = 'Ajoute aussi le mot de passe choisi dans le script.'; return; }
+  msg.style.color = 'var(--gris-texte)'; msg.textContent = 'Enregistrement…';
+  try {
+    await ensureCoachSession();
+    var res = await fetch(SB_URL + '/rest/v1/app_settings?on_conflict=key', { method: 'POST', headers: Object.assign({}, coachAuthHeaders(), { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }), body: JSON.stringify([{ key: 'cycles_push_url', value: url, updated_at: new Date().toISOString() }, { key: 'cycles_push_token', value: tok, updated_at: new Date().toISOString() }]) });
+    if (!res.ok) throw new Error('x');
+    appSettings.cycles_push_url = url; appSettings.cycles_push_token = tok;
+    if (url) { msg.textContent = 'Envoi des séances…'; await cyPushNow(); } else { msg.style.color = 'var(--vert)'; msg.textContent = '✓ Envoi désactivé.'; }
   } catch (e) { msg.style.color = '#e74c3c'; msg.textContent = 'Erreur — réessaie.'; }
 }

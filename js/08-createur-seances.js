@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z124 (14/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z125 (14/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -314,7 +314,7 @@ async function crSaveNow() {
     if (!rows.length) { await crConflict(p); return; }
     p.updated_at = rows[0].updated_at || body.updated_at; delete crRemote[p.id]; crNoticeHide();
     if (crRev === rev0) { crDirty = false; delete p._unsent; crBackupDrop(p.id); }
-    crSaveFailed = false; hlPlansSoon();
+    crSaveFailed = false; hlPlansSoon(); if (typeof cyPushSoon === 'function') cyPushSoon();
     crSetStatus('✓ Enregistré', false);
   } catch (e) { crSaveFailed = true; crSetStatus(navigator.onLine === false ? '⚠ Hors connexion : à enregistrer au retour du réseau' : '⚠ Non enregistré', true); }
 }
@@ -852,6 +852,7 @@ async function crPatch(id, fields) {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   let srv = ts; try { const r = await res.json(); if (r && r[0] && r[0].updated_at) srv = r[0].updated_at; } catch (e) {}
   const pl = crPlans.find(x => x.id === id); if (pl) pl.updated_at = srv; // la version connue reste à jour (sinon le prochain enregistrement croirait à un conflit)
+  if (typeof cyPushSoon === 'function') cyPushSoon();
 }
 async function crDuplicate(id) {
   const s = crPlans.find(p => p.id === id); if (!s) return;
@@ -884,7 +885,7 @@ async function crDelete(id) {
     await ensureCoachSession();
     const res = await fetch(SB_URL + '/rest/v1/seance_plans?id=eq.' + id, { method: 'DELETE', headers: coachAuthHeaders() });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    crPlans = crPlans.filter(x => x.id !== id); crRenderFilters(); crRenderList();
+    crPlans = crPlans.filter(x => x.id !== id); crRenderFilters(); crRenderList(); if (typeof cyPushSoon === 'function') cyPushSoon();
   } catch (e) { alert('Suppression impossible (' + (e.message || e) + ').'); }
 }
 

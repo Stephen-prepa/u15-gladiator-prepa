@@ -1240,6 +1240,12 @@ var h=document.documentElement;h.setAttribute('data-theme',t);if(c.density)h.set
           <input type="url" id="cy-url" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&single=true&output=csv" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:var(--noir);color:var(--blanc);font-size:13px;margin-bottom:8px;">
           <button onclick="cySettingsSave()" style="width:100%;padding:10px;border:none;border-radius:8px;background:var(--jaune);color:var(--c-onacc,#1a1a1a);font-weight:800;cursor:pointer;">Enregistrer et tester</button>
           <div id="cy-msg" style="font-size:12px;text-align:center;margin-top:8px;min-height:16px;"></div>
+          <div style="font-weight:800;font-size:13px;margin:14px 0 4px;">Envoyer mes séances dans le Sheet (facultatif)</div>
+          <div style="font-size:12px;color:var(--gris-texte);margin-bottom:8px;">L'appli remplit l'onglet « Séances réalisées » (terminées + à venir) à chaque enregistrement d'une séance. Lien et mot de passe viennent du script Google à coller une fois dans ton Sheet.</div>
+          <input type="url" id="cyp-url" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:var(--noir);color:var(--blanc);font-size:13px;margin-bottom:8px;">
+          <input type="text" id="cyp-tok" placeholder="Mot de passe choisi dans le script" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:var(--noir);color:var(--blanc);font-size:13px;margin-bottom:8px;">
+          <button onclick="cyPushSettingsSave()" style="width:100%;padding:10px;border:none;border-radius:8px;background:var(--jaune);color:var(--c-onacc,#1a1a1a);font-weight:800;cursor:pointer;">Enregistrer et envoyer maintenant</button>
+          <div id="cyp-msg" style="font-size:12px;text-align:center;margin-top:8px;min-height:16px;"></div>
           </div></details>
 <details class="rg-cat" id="hl-box" data-rg="hl" ontoggle="if(this.open&&typeof hlRenderUi==='function')hlRenderUi()">
           <summary><span class="rg-ttl">📴 Mode terrain (hors ligne)<small>Retrouver mes séances sans réseau</small></span></summary>
