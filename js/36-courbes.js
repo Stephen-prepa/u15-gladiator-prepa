@@ -5,7 +5,7 @@
    Usage : HBCourbes.mount(element, { load: function () { return Promise.resolve([ ...matchs (objets m)... ]); }, version: 'v1.0' });
    Les matchs viennent de la table Supabase stats_matchs (colonne data). */
 var HBCourbes = (function () {
-  var VER = 'c1.1';
+  var VER = 'c1.2';
   var C = { bg: '#0A1628', card: '#0E1F3D', line: '#1A3060', txt: '#C8D4E8', mut: '#8AA0C0', jaune: '#F5C400', bleu: '#5BA0F0', vert: '#2ECC71', rouge: '#E8543A', noir: '#0A1628' };
   var MOIS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -161,11 +161,11 @@ var HBCourbes = (function () {
     '.hbc .hbc-kc small{display:block;font-size:11px;color:' + C.mut + ';text-transform:uppercase;letter-spacing:1px}' +
     '.hbc .hbc-kc b{font-size:28px;color:#fff;font-family:"Barlow Condensed","Arial Narrow",sans-serif}.hbc .hbc-kc i{font-style:normal;font-size:13px;font-weight:700;margin-left:8px}' +
     '.hbc .hbc-g{display:flex;flex-wrap:wrap;justify-content:space-between}' +
-    '.hbc .hbc-card{width:49%;min-width:300px;flex:1 1 300px;background:' + C.card + ';border:1px solid ' + C.line + ';border-radius:12px;padding:8px 12px;margin:0 6px 10px 0}' +
+    '.hbc .hbc-card{width:calc(50% - 6px);flex:none;background:' + C.card + ';border:1px solid ' + C.line + ';border-radius:12px;padding:8px 12px;margin:0 0 10px 0}' +
     '.hbc .hbc-ct{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap}.hbc .hbc-t{font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:1px;font-weight:800;font-size:17px;color:#fff}' +
     '.hbc .hbc-lg{font-size:11px;color:' + C.mut + '}.hbc .hbc-none,.hbc .hbc-msg{color:' + C.mut + ';padding:30px 8px;text-align:center}' +
     '.hbc .hbc-ver{font-size:10px;color:' + C.mut + ';text-align:right}' +
-    '@media (max-width:560px){.hbc .hbc-title{font-size:22px}.hbc .hbc-seg{margin-right:0;max-width:100%}.hbc .hbc-seg button{height:34px;padding:0 8px;font-size:12px}.hbc .hbc-card{min-width:0}}';
+    '@media (max-width:560px){.hbc .hbc-title{font-size:22px}.hbc .hbc-seg{margin-right:0;max-width:100%}.hbc .hbc-seg button{height:34px;padding:0 8px;font-size:12px}.hbc .hbc-card{width:100%}}';
 
   function mount(el, opt) {
     opt = opt || {};
