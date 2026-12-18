@@ -7,7 +7,7 @@ const MS_BAREME_KEY = 'coach_cfg_bareme';
 const MS_CLUB = 'CLERMONT SALAGOU';
 const msState = { view: 'matchs', eq: '1', src: null, j: null, data: null, busy: false, jd: null, jeq: 'all', jopen: null, jlay: 'A', jper: 'all', jsort: 'b', jdir: -1 };
 try { var _jl = localStorage.getItem('ms_jlay_v1'); if (_jl === 'A' || _jl === 'B' || _jl === 'C') msState.jlay = _jl; } catch (e) {}
-try { var _v = localStorage.getItem('ms_view_v1'); if (_v === 'joueurs' || _v === 'matchs' || _v === 'analyse') msState.view = _v; } catch (e) {}
+try { var _v = localStorage.getItem('ms_view_v1'); if (_v === 'joueurs' || _v === 'matchs' || _v === 'analyse' || _v === 'courbes') msState.view = _v; } catch (e) {}
 
 function msEsc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function msNorm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); }
@@ -47,14 +47,14 @@ function msPts(sa, sb, tiers) {
 function msViewSet(v) {
   // z115 : trois vues (Matchs, Joueurs, Analyse) dans le même onglet ; Analyse seulement pour les coachs autorisés
   var okAn = typeof anCanSee === 'function' && anCanSee();
-  msState.view = v === 'joueurs' ? 'joueurs' : (v === 'analyse' && okAn ? 'analyse' : 'matchs');
+  msState.view = v === 'joueurs' ? 'joueurs' : (v === 'courbes' ? 'courbes' : (v === 'analyse' && okAn ? 'analyse' : 'matchs'));
   try { localStorage.setItem('ms_view_v1', msState.view); } catch (e) {}
-  ['matchs', 'joueurs', 'analyse'].forEach(function (k) {
+  ['matchs', 'joueurs', 'analyse', 'courbes'].forEach(function (k) {
     var box = document.getElementById('ms-' + k), b = document.getElementById('ms-sw-' + k);
     if (box) box.style.display = msState.view === k ? 'block' : 'none';
     if (b) { b.className = 'ms-sw' + (k === msState.view ? ' on' : ''); if (k === 'analyse') b.style.display = okAn ? '' : 'none'; }
   });
-  if (msState.view === 'matchs') msLoad(); else if (msState.view === 'joueurs') msJLoad(); else if (typeof anEnter === 'function') anEnter();
+  if (msState.view === 'matchs') msLoad(); else if (msState.view === 'joueurs') msJLoad(); else if (msState.view === 'courbes') { if (typeof crbEnter === 'function') crbEnter(); } else if (typeof anEnter === 'function') anEnter();
 }
 function msInit() { msViewSet(msState.view); }
 

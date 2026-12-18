@@ -1,9 +1,9 @@
-// Prépa U15 HBCCS — js/00-version.js — dernière modification : version z125 (14/12/2026)
+// Prépa U15 HBCCS — js/00-version.js — dernière modification : version z126 (18/12/2026)
 // ===================== VERSION DE L'APPLICATION =====================
 // Source unique du numéro de version, affiché en bas à droite de l'accueil.
 // À modifier à chaque livraison (règles dans LISEZ-MOI.md).
-const APP_VERSION = 'z125';
-const APP_VERSION_DATE = '14/12/2026';
+const APP_VERSION = 'z126';
+const APP_VERSION_DATE = '18/12/2026';
 (function () {
   document.querySelectorAll('.app-version').forEach(function (el) {
     el.textContent = 'Version ' + APP_VERSION + ' · ' + APP_VERSION_DATE;
