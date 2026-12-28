@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z111 (03/12/2026) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z128 (28/12/2026) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -781,7 +781,9 @@ textarea.cr-in{resize:vertical;min-height:44px;}
 @media (min-width:900px){
   #cr-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;}
   #cr-list .cr-card{margin-bottom:0;}
-  .cr-edit-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start;}
+  .cr-edit-grid{display:block;}
+  .cr-top2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;}
+  .cr-top2 .cr-card{margin-bottom:12px;}
   .cr-ex-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;}
   .cr-btn{padding:10px 14px;font-size:13px;} .cr-btn.sm{padding:9px 12px;font-size:12.5px;}
   .cr-chip{padding:9px 15px;font-size:13px;}
