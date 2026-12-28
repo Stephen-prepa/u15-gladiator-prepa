@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z128 (28/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z129 (28/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -473,8 +473,8 @@ function crSetField(k, v) {
 // z93 : champs réglables (js/28-champs-seance.js) : champs de base affichés selon Réglages + champs perso (valeurs dans plan.extras)
 function crOptFields(p) {
   let h = '';
-  if (typeof SF_STD === 'undefined') return crField('Niveau', 'niveau', 'Départemental, régional, détection…') + crField('Entraîneur', 'entraineur', 'Nom de l\'entraîneur');
-  SF_STD.forEach(f => { if (sfStdOn(f, p)) h += crField(f.label, f.k, f.ph, f.multi); });
+  if (typeof SF_STD === 'undefined') return crField('Niveau', 'niveau', 'Départemental, régional, détection…') ;
+  SF_STD.forEach(f => { if (f.k !== 'entraineur' && sfStdOn(f, p)) h += crField(f.label, f.k, f.ph, f.multi); });
   sfCfg().custom.forEach(f => { if (sfCustomOn(f, p)) h += crExtraField(f, p); });
   return h;
 }
@@ -533,12 +533,7 @@ function crRenderEditor(p) {
         </div>
         <label class="cr-lbl">Couleur de la séance</label>
         <div class="cr-colrow">${CR_COULEURS.map(([k, l]) => `<button type="button" class="cr-colchip${p.couleur === k ? ' on' : ''}" data-sc="${k}" onclick="crSetColor('${k}')"><i></i>${l}</button>`).join('')}</div>
-        <label class="cr-lbl">Catégorie</label>${crSel(CR_CATS, p.categorie, "crSetField('categorie',this.value)")}
-        <label class="cr-lbl">Public</label>${crSel(CR_PUBLICS, p.public_cible, "crSetField('public_cible',this.value)")}
         ${crOptFields(p)}
-        <label class="cr-lbl">Matériel général</label>
-        <div id="cr-mat" style="display:flex;flex-wrap:wrap;gap:6px;">${matChips} ${customMat}</div>
-        <div style="display:flex;gap:6px;margin-top:8px;"><input class="cr-in" id="cr-mat-other" placeholder="Autre matériel…"><button type="button" class="cr-btn" onclick="crAddMat()">Ajouter</button></div>
       </div>
     </div>
     <div class="cr-card cr-int">
