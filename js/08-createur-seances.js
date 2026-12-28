@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z129 (28/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z130 (28/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -209,7 +209,7 @@ async function crCreate(key) {
     if (!Array.isArray(rows) || !rows[0]) throw new Error('réponse vide');
     crPlans.unshift(rows[0]);
     crRenderFilters();
-    crRenderEditor(rows[0]);
+    crFoldInit(rows[0]); crRenderEditor(rows[0]);
   } catch (e) {
     alert("Impossible de créer la séance (" + (e.message || e) + ").");
   }
@@ -237,7 +237,7 @@ async function crOpen(id) {
   await crFetchLatest(p0);
   const p = crPlans.find(x => x.id === id) || p0;
   const back = await crBackupRestore(p); // modifications d'une session précédente qui n'avaient pas pu être envoyées
-  crRenderEditor(p);
+  crFoldInit(p); crRenderEditor(p);
   if (back === true) { crTouch(); crSetStatus('↻ Modifications non enregistrées reprises', false); }
 }
 function crSetStatus(txt, err) {
@@ -489,7 +489,9 @@ function crSetExtra(id, v) {
   crCur.extras[id] = v;
   crTouch();
 }
-let crInfoOpen = true;
+let crInfoOpen = true, crIntCardOpen = true;
+// z130 : brouillon / séance vide = cartes dépliées ; séance terminée = repliée
+function crFoldInit(p) { crInfoOpen = crIntCardOpen = !(p && p.status === 'terminee'); }
 // z61 : volets de la carte « Intention » (fermés par défaut, état gardé pendant la session)
 const crIntOpen = { aide: false, det: false };
 function crIntCount(p) { const n = ['objectif_individuel', 'comportements_attendus', 'criteres_reussite'].filter(k => String((p || crCur || {})[k] || '').trim()).length; return n + '/3 remplis'; }
@@ -537,7 +539,9 @@ function crRenderEditor(p) {
       </div>
     </div>
     <div class="cr-card cr-int">
-      <div style="font-size:16px;font-weight:800;color:var(--blanc);margin-bottom:2px;">Intention de la séance</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crIntCardOpen=!crIntCardOpen;document.getElementById('cr-int-body').style.display=crIntCardOpen?'':'none';this.querySelector('span').textContent=crIntCardOpen?'▲':'▼';if(crIntCardOpen)document.querySelectorAll('.cr-int textarea.cr-grow').forEach(crGrow);">
+        <div style="font-size:16px;font-weight:800;color:var(--blanc);margin-bottom:2px;">Intention de la séance</div><span style="color:var(--gris-texte);">${crIntCardOpen ? '▲' : '▼'}</span></div>
+      <div id="cr-int-body" style="${crIntCardOpen ? '' : 'display:none;'}">
       <div style="font-size:12px;color:var(--gris-texte);margin-bottom:2px;">Du constat à l'objectif : pourquoi cette séance et face à quoi.</div>
       ${crIntField('1a. Ce que j\'ai vu de positif', 'constat_positif', 'Un point d\'appui observé (match, entraînement)', 2)}
       ${crIntField('1b. La problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)")}
@@ -553,6 +557,7 @@ function crRenderEditor(p) {
         ${crIntField('4. Comportements attendus', 'comportements_attendus', 'Ce que je dois voir : un comportement observable par ligne', 3, 'crIntCountRefresh()')}
         ${crIntField('5. Critères de réussite', 'criteres_reussite', 'À quoi je vois que c\'est réussi : un critère par ligne (chiffré si possible)', 2, 'crIntCountRefresh()')}
       </details>
+      </div>
     </div>
     </div>
     </div><div class="cr-edit-r">
