@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z130 (28/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z131 (30/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -526,13 +526,8 @@ function crRenderEditor(p) {
       <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crInfoOpen=!crInfoOpen;document.getElementById('cr-info').style.display=crInfoOpen?'':'none';this.querySelector('span').textContent=crInfoOpen?'▲':'▼';">
         <div style="font-size:16px;font-weight:800;color:var(--blanc);">Informations générales</div><span style="color:var(--gris-texte);">${crInfoOpen ? '▲' : '▼'}</span></div>
       <div id="cr-info" style="${crInfoOpen ? '' : 'display:none;'}">
-        ${crField('Titre', 'title', 'Titre de la séance')}
+        ${crField('Thème', 'title', 'Thème de la séance')}
         <label class="cr-lbl">Date</label><input type="date" class="cr-in" value="${crEsc(p.seance_date || '')}" onchange="crSetField('seance_date',this.value)">
-        <label class="cr-lbl">Type de séance</label>
-        <div style="display:flex;gap:0;border:1px solid var(--gris-moyen);border-radius:8px;overflow:hidden;">
-          <button type="button" class="cr-chip ${p.seance_type === 'handball' ? 'on' : ''}" style="flex:1;border-radius:0;border:none;padding:11px;" onclick="crSetType('handball')">Handball</button>
-          <button type="button" class="cr-chip ${p.seance_type === 'babyhand' ? 'on' : ''}" style="flex:1;border-radius:0;border:none;padding:11px;" onclick="crSetType('babyhand')">🧸 BabyHand 3-5 ans</button>
-        </div>
         <label class="cr-lbl">Couleur de la séance</label>
         <div class="cr-colrow">${CR_COULEURS.map(([k, l]) => `<button type="button" class="cr-colchip${p.couleur === k ? ' on' : ''}" data-sc="${k}" onclick="crSetColor('${k}')"><i></i>${l}</button>`).join('')}</div>
         ${crOptFields(p)}
