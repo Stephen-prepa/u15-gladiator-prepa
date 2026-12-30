@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z131 (30/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z132 (30/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -290,9 +290,9 @@ window.addEventListener('pagehide', () => { if (crCur && crDirty) crBackupPut(cr
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && crCur && crDirty) crBackupPut(crCur); });
 let crRev = 0, crDirty = false, crPulling = false, crLastSync = 0, crSyncErr = false;
 const crRemote = {}; // versions plus récentes d'une séance ouverte, en attente d'être chargées (id → ligne)
-const CR_INT_KEYS = ['constat_positif', 'constat', 'objectif_individuel', 'comportements_attendus', 'criteres_reussite'];
+const CR_INT_KEYS = ['constat_positif', 'constat', 'objectif_individuel', 'comportements_attendus', 'criteres_reussite', 'intention_guidee'];
 function crIntBody(p) { const o = {}; CR_INT_KEYS.forEach(k => { if (p[k] !== undefined) o[k] = p[k] || null; }); return o; }
-function crIntCopy(s) { const o = {}; CR_INT_KEYS.forEach(k => { if (s[k] !== undefined) o[k] = s[k]; }); return o; }
+function crIntCopy(s) { const o = {}; CR_INT_KEYS.forEach(k => { if (s[k] !== undefined) o[k] = (k === 'intention_guidee' && s[k]) ? JSON.parse(JSON.stringify(s[k])) : s[k]; }); return o; }
 function crBody(p) {
   return { title: p.title || 'Sans titre', seance_type: p.seance_type, status: p.status, is_template: !!p.is_template, categorie: p.categorie || null, public_cible: p.public_cible || null, niveau: p.niveau || null,
     seance_date: p.seance_date || null, nb_joueurs: p.nb_joueurs || null, entraineur: p.entraineur || null, theme: p.theme || null, objectif_principal: p.objectif_principal || null,
@@ -537,20 +537,20 @@ function crRenderEditor(p) {
       <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crIntCardOpen=!crIntCardOpen;document.getElementById('cr-int-body').style.display=crIntCardOpen?'':'none';this.querySelector('span').textContent=crIntCardOpen?'▲':'▼';if(crIntCardOpen)document.querySelectorAll('.cr-int textarea.cr-grow').forEach(crGrow);">
         <div style="font-size:16px;font-weight:800;color:var(--blanc);margin-bottom:2px;">Intention de la séance</div><span style="color:var(--gris-texte);">${crIntCardOpen ? '▲' : '▼'}</span></div>
       <div id="cr-int-body" style="${crIntCardOpen ? '' : 'display:none;'}">
+      ${igBar()}
       <div style="font-size:12px;color:var(--gris-texte);margin-bottom:2px;">Du constat à l'objectif : pourquoi cette séance et face à quoi.</div>
-      ${crIntField('1a. Ce que j\'ai vu de positif', 'constat_positif', 'Un point d\'appui observé (match, entraînement)', 2)}
-      ${crIntField('1b. La problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)")}
-      <div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>
+      ${crIntField('1. Constat (ce que j\'observe)', 'constat_positif', 'Ce que je constate de l\'activité des joueurs sur le thème', 2)}
       ${crIntField('2. Objectif principal (collectif)', 'objectif_principal', 'Verbe + quoi + face à quoi', 2, "crIntVerbCheck()")}
       <div class="cr-int-neg" id="cr-int-vchk" style="display:none;"></div>
       <details class="cr-fold" id="cr-int-aide"${crIntOpen.aide ? ' open' : ''} ontoggle="crIntOpen.aide=this.open"><summary>💡 Aides à la rédaction (verbes, débuts de phrase)</summary>
         <div class="cr-chips cr-verbs" id="cr-int-verbs">${CR_VERBS.map(v => `<button type="button" class="cr-ctxchip cr-verbchip" onclick="crIntVerb('${v}')">${v}</button>`).join('')}</div>
         <div class="cr-chips" id="cr-int-chips">${CR_CTX_CHIPS.map(c => `<button type="button" class="cr-ctxchip" onclick="crIntChip(this)">${crEsc(c)}</button>`).join('')}</div>
       </details>
-      <details class="cr-fold" id="cr-int-det"${crIntOpen.det ? ' open' : ''} ontoggle="crIntOpen.det=this.open"><summary>Détails : objectif individuel, comportements, critères <span class="cr-fold-n" id="cr-int-n">${crIntCount(p)}</span></summary>
-        ${crIntField('3. Objectif individuel', 'objectif_individuel', 'Un joueur ou un poste : ce que je lui demande dans ce contexte (un par ligne)', 2, 'crIntCountRefresh()')}
-        ${crIntField('4. Comportements attendus', 'comportements_attendus', 'Ce que je dois voir : un comportement observable par ligne', 3, 'crIntCountRefresh()')}
-        ${crIntField('5. Critères de réussite', 'criteres_reussite', 'À quoi je vois que c\'est réussi : un critère par ligne (chiffré si possible)', 2, 'crIntCountRefresh()')}
+      ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igHtml() : crIntField('3. Problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)") + '<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>'}
+      <details class="cr-fold" id="cr-int-det"${crIntOpen.det ? ' open' : ''} ontoggle="crIntOpen.det=this.open"><summary>Détails : objectif individuel, ${(crCur.intention_guidee && crCur.intention_guidee.on) ? '' : 'comportements, '}critères <span class="cr-fold-n" id="cr-int-n">${crIntCount(p)}</span></summary>
+        ${crIntField('4. Objectif individuel', 'objectif_individuel', 'Un joueur ou un poste : ce que je lui demande dans ce contexte (un par ligne)', 2, 'crIntCountRefresh()')}
+        ${(crCur.intention_guidee && crCur.intention_guidee.on) ? '' : crIntField('5. Comportements attendus', 'comportements_attendus', 'Ce que je dois voir : un comportement observable par ligne', 3, 'crIntCountRefresh()')}
+        ${crIntField('6. Critères de réussite', 'criteres_reussite', 'À quoi je vois que c\'est réussi : un critère par ligne (chiffré si possible)', 2, 'crIntCountRefresh()')}
       </details>
       </div>
     </div>
