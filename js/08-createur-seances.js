@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z133 (30/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z134 (30/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -547,9 +547,9 @@ function crRenderEditor(p) {
         <div class="cr-chips" id="cr-int-chips">${CR_CTX_CHIPS.map(c => `<button type="button" class="cr-ctxchip" onclick="crIntChip(this)">${crEsc(c)}</button>`).join('')}</div>
       </details>
       ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igHtml() : crIntField('3. Problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)") + '<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>'}
-      <details class="cr-fold" id="cr-int-det"${crIntOpen.det ? ' open' : ''} ontoggle="crIntOpen.det=this.open"><summary>Détails : objectif individuel, ${(crCur.intention_guidee && crCur.intention_guidee.on) ? '' : 'comportements, '}critères <span class="cr-fold-n" id="cr-int-n">${crIntCount(p)}</span></summary>
-        ${crIntField('4. Objectif individuel', 'objectif_individuel', 'Un joueur ou un poste : ce que je lui demande dans ce contexte (un par ligne)', 2, 'crIntCountRefresh()')}
-        ${(crCur.intention_guidee && crCur.intention_guidee.on) ? '' : crIntField('5. Comportements attendus', 'comportements_attendus', 'Ce que je dois voir : un comportement observable par ligne', 3, 'crIntCountRefresh()')}
+      ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igCmpField() : crIntField('4. Comportements attendus', 'comportements_attendus', 'Ce que je dois voir : un comportement observable par ligne', 3, 'crIntCountRefresh()')}
+      <details class="cr-fold" id="cr-int-det"${crIntOpen.det ? ' open' : ''} ontoggle="crIntOpen.det=this.open"><summary>Détails : objectif individuel, critères <span class="cr-fold-n" id="cr-int-n">${crIntCount(p)}</span></summary>
+        ${crIntField('5. Objectif individuel', 'objectif_individuel', 'Un joueur ou un poste : ce que je lui demande dans ce contexte (un par ligne)', 2, 'crIntCountRefresh()')}
         ${crIntField('6. Critères de réussite', 'criteres_reussite', 'À quoi je vois que c\'est réussi : un critère par ligne (chiffré si possible)', 2, 'crIntCountRefresh()')}
       </details>
       </div>

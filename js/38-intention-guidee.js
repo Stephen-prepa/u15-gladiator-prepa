@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z133 (30/12/2026)
+// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z134 (30/12/2026)
 // ---------- Intention guidée (défense) + bouton « Exemple » du créateur de séance ----------
 // Données d'une séance : crCur.intention_guidee = { on, sys, cas, arts: [articulations cochées], ck: { 'système|case|articulation': [comportements cochés] } }
 // Listes partagées entre coachs (table app_settings, valeur = texte JSON) :
@@ -45,14 +45,30 @@ async function igPersist(key, def, fn) {
 }
 
 // ----- Texte écrit dans « Comportements attendus » à partir des cases cochées -----
-function igGenerate() {
-  var g = igG(crCur); if (!g || !g.on) return;
+function igGenLines(g) { // lignes écrites par les cases cochées (système + case + articulations choisis)
   var ci = igCasInfo(g.cas), out = [];
-  if (g.sys && ci) {
-    g.arts.forEach(function (a) { var l = g.ck[igKey(g, a)] || []; l.forEach(function (t) { out.push(a + ' : ' + t); }); });
-  }
-  crCur.comportements_attendus = out.join('\n');
+  if (g.sys && ci) g.arts.forEach(function (a) { (g.ck[igKey(g, a)] || []).forEach(function (t) { out.push(a + ' : ' + t); }); });
+  return out;
+}
+function igStrip(text, gen) { // retire du texte les lignes générées (une fois chacune) : reste le texte écrit à la main
+  var left = gen.slice(), keep = [];
+  String(text || '').split('\n').forEach(function (l) { var k = left.indexOf(l.trim()); if (k >= 0) left.splice(k, 1); else keep.push(l); });
+  return keep.join('\n');
+}
+function igLibre(g) { if (typeof g.libre !== 'string') g.libre = igStrip(crCur.comportements_attendus, igGenLines(g)); return g.libre; }
+function igGenerate() { // « Comportements attendus » = texte libre + lignes cochées
+  var g = igG(crCur); if (!g || !g.on) return;
+  var parts = [], lib = igLibre(g).replace(/\s+$/, ''); if (lib.trim()) parts.push(lib);
+  igGenLines(g).forEach(function (l) { parts.push(l); });
+  crCur.comportements_attendus = parts.join('\n');
   crTouch();
+}
+function igSetLibre(v) { var g = igG(crCur); if (!g) return; g.libre = v; igGenerate(); if (typeof crIntCountRefresh === 'function') crIntCountRefresh(); var d = document.getElementById('ig-gen-t'); if (d) d.innerHTML = igGenHtml(g); }
+function igGenHtml(g) { var l = igGenLines(g); return l.length ? l.map(crEsc).join('<br>') : '<i>rien de coché pour le moment</i>'; }
+function igCmpField() { // champ « Comportements attendus » en mode guidé : texte libre (les cases cochées s'ajoutent à la suite)
+  var g = igEnsure();
+  return '<label class="cr-lbl">4. Comportements attendus</label><textarea class="cr-in cr-grow" id="ig-libre" rows="3" placeholder="Ce que je dois voir : un comportement observable par ligne" oninput="igSetLibre(this.value);crGrow(this)">' + crEsc(igLibre(g)) + '</textarea>' +
+    '<div class="ig-sub" style="margin-top:4px;">Les comportements cochés dans la zone Défense s\'ajoutent automatiquement à la suite.</div>';
 }
 function igProblem() { // phrase de la problématique, proposée quand on touche une case
   var g = igG(crCur), ci = g && igCasInfo(g.cas); if (!g || !ci) return;
@@ -60,7 +76,7 @@ function igProblem() { // phrase de la problématique, proposée quand on touche
 }
 
 // ----- Actions (boutons) -----
-function igToggle() { var g = igEnsure(); if (!g) return; g.on = !g.on; crTouch(); igRefresh(); }
+function igToggle() { var g = igEnsure(); if (!g) return; g.on = !g.on; if (g.on) { g.libre = igStrip(crCur.comportements_attendus, igGenLines(g)); igGenerate(); } crTouch(); igRefresh(); }
 function igPickSys(i) { var g = igEnsure(), l = igList('intention_systemes', IG_SYS_DEF); if (!g || !l[i]) return; g.sys = (g.sys === l[i]) ? '' : l[i]; if (g.cas) igProblem(); igGenerate(); crTouch(); igRefresh(); }
 function igPickCas(c) { var g = igEnsure(); if (!g) return; g.cas = (g.cas === c) ? '' : c; if (g.cas) igProblem(); igGenerate(); crTouch(); igRefresh(); }
 function igPickArt(i) {
@@ -151,7 +167,7 @@ function igHtml() { // bloc guidé : système, tableau, articulations, comportem
       h += '</div>';
     });
   }
-  h += '<div class="ig-gen"><b>Écrit dans « Comportements attendus » de la séance :</b><div id="ig-gen-t">' + (String(crCur.comportements_attendus || '').trim() ? crEsc(crCur.comportements_attendus).replace(/\n/g, '<br>') : '<i>rien de coché pour le moment</i>') + '</div><div class="ig-sub">Ce champ se remplit tout seul tant que « Séance guidée » est allumée. Éteins-la pour l\'écrire à la main.</div></div>';
+  h += '<div class="ig-gen"><b>Ajouté à « Comportements attendus » de la séance :</b><div id="ig-gen-t">' + igGenHtml(g) + '</div></div>';
   h += '<div id="ig-msg" class="ig-msg">' + crEsc(igMsg) + '</div></div></div>';
   return h;
 }
