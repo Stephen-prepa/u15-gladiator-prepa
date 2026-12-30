@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z132 (30/12/2026) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z133 (30/12/2026) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -2092,3 +2092,5 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .ig-ov{position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-direction:column;}
 .ig-ov img{max-width:96vw;max-height:88vh;border-radius:10px;background:#fff;}
 .ig-ovx{margin-top:10px;color:#fff;font-size:14px;font-weight:700;opacity:.85;}
+.ig-zh{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:15px;padding:2px 0 6px;}
+.ig-zh span{color:var(--gris-texte);}

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z132 (30/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z133 (30/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -473,8 +473,8 @@ function crSetField(k, v) {
 // z93 : champs réglables (js/28-champs-seance.js) : champs de base affichés selon Réglages + champs perso (valeurs dans plan.extras)
 function crOptFields(p) {
   let h = '';
-  if (typeof SF_STD === 'undefined') return crField('Niveau', 'niveau', 'Départemental, régional, détection…') ;
-  SF_STD.forEach(f => { if (f.k !== 'entraineur' && sfStdOn(f, p)) h += crField(f.label, f.k, f.ph, f.multi); });
+  if (typeof SF_STD === 'undefined') return '';
+  SF_STD.forEach(f => { if (f.k !== 'entraineur' && f.k !== 'niveau' && sfStdOn(f, p)) h += crField(f.label, f.k, f.ph, f.multi); });
   sfCfg().custom.forEach(f => { if (sfCustomOn(f, p)) h += crExtraField(f, p); });
   return h;
 }

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z132 (30/12/2026)
+// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z133 (30/12/2026)
 // ---------- Intention guidée (défense) + bouton « Exemple » du créateur de séance ----------
 // Données d'une séance : crCur.intention_guidee = { on, sys, cas, arts: [articulations cochées], ck: { 'système|case|articulation': [comportements cochés] } }
 // Listes partagées entre coachs (table app_settings, valeur = texte JSON) :
@@ -12,7 +12,7 @@ var IG_CAS = [
   ['ob-cp', 'opposé ballon', 'côté pivot', 'à l\'opposé du ballon et côté pivot'],
   ['ob-op', 'opposé ballon', 'opposé au pivot', 'à l\'opposé du ballon et à l\'opposé du pivot']
 ];
-var igEdit = false, igAddOpen = '', igMsg = '';
+var igDefOpen = true, igEdit = false, igAddOpen = '', igMsg = '';
 
 function igParse(txt, def) { try { var v = JSON.parse(txt); return (v && typeof v === 'object') ? v : def; } catch (e) { return def; } }
 function igList(key, def) { var v = igParse(typeof appSettings !== 'undefined' ? appSettings[key] : '', null); return Array.isArray(v) && v.length ? v : def.slice(); }
@@ -75,6 +75,7 @@ function igCk(ai, bi) { // coche / décoche le comportement n° bi de l'articula
   if (k >= 0) cur.splice(k, 1); else cur.push(t);
   g.ck[key] = cur; igGenerate(); crTouch(); igRefresh();
 }
+function igDefToggle() { igDefOpen = !igDefOpen; var d = document.getElementById('ig-def'); if (d) d.style.display = igDefOpen ? '' : 'none'; var s = document.querySelector('.ig-zh span'); if (s) s.textContent = igDefOpen ? '▲' : '▼'; if (igDefOpen) document.querySelectorAll('#ig-def textarea.cr-grow').forEach(crGrow); }
 function igEditToggle() { igEdit = !igEdit; igAddOpen = ''; igRefresh(); }
 function igOpenAdd(what) { igAddOpen = (igAddOpen === what) ? '' : what; igRefresh(); setTimeout(function () { var e = document.getElementById('ig-new'); if (e) e.focus(); }, 60); }
 function igAddSubmit(what, ai) {
@@ -120,7 +121,8 @@ function igAddRow(what, ai, ph) {
 function igHtml() { // bloc guidé : système, tableau, articulations, comportements à cocher
   var g = igEnsure(), sy = igList('intention_systemes', IG_SYS_DEF), ar = igList('intention_arts', IG_ARTS_DEF), lib = igBiblio(), h = '';
   h += '<div class="ig-box">';
-  h += '<div class="ig-top"><b>Défense</b> : choisis le système, la case du tableau et l\'articulation.<br><button type="button" class="ig-ed' + (igEdit ? ' on' : '') + '" onclick="igEditToggle()">' + (igEdit ? '✓ Terminer' : '✎ Modifier les listes') + '</button></div>';
+  h += '<div class="ig-zh" onclick="igDefToggle()"><b>🛡️ Défense</b><span>' + (igDefOpen ? '▲' : '▼') + '</span></div><div id="ig-def"' + (igDefOpen ? '' : ' style="display:none;"') + '>';
+  h += '<div class="ig-top">Choisis le système, la case du tableau et l\'articulation.<br><button type="button" class="ig-ed' + (igEdit ? ' on' : '') + '" onclick="igEditToggle()">' + (igEdit ? '✓ Terminer' : '✎ Modifier les listes') + '</button></div>';
   h += '<label class="cr-lbl">Système</label><div class="ig-chips">' + sy.map(function (s, i) { return igChip(s, g.sys === s, 'igPickSys(' + i + ')', 'igDel(\'sys\',' + i + ')'); }).join('') + '<button type="button" class="ig-chip add" onclick="igOpenAdd(\'sys\')">+ Ajouter</button></div>' + igAddRow('sys', undefined, 'Nouveau système (ex. la 5:1)');
   h += '<label class="cr-lbl">Problématique : où est le problème ?</label>';
   h += '<table class="ig-tab"><tr><th></th><th>côté pivot</th><th>opposé au pivot</th></tr>';
@@ -150,7 +152,7 @@ function igHtml() { // bloc guidé : système, tableau, articulations, comportem
     });
   }
   h += '<div class="ig-gen"><b>Écrit dans « Comportements attendus » de la séance :</b><div id="ig-gen-t">' + (String(crCur.comportements_attendus || '').trim() ? crEsc(crCur.comportements_attendus).replace(/\n/g, '<br>') : '<i>rien de coché pour le moment</i>') + '</div><div class="ig-sub">Ce champ se remplit tout seul tant que « Séance guidée » est allumée. Éteins-la pour l\'écrire à la main.</div></div>';
-  h += '<div id="ig-msg" class="ig-msg">' + crEsc(igMsg) + '</div></div>';
+  h += '<div id="ig-msg" class="ig-msg">' + crEsc(igMsg) + '</div></div></div>';
   return h;
 }
 function igBar() { // ligne d'en-tête : interrupteur + bouton exemple
