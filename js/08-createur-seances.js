@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z136 (31/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z137 (31/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -1076,9 +1076,12 @@ function crLectItems(x, k) {
 function crLectList(title, arr, o) {
   o = o || {};
   const it = (arr || []).filter(i => crTxt(i.text) || crTxt(i.extra)); if (!it.length) return '';
+  let prev = null; // z137 : l'étiquette (famille) s'écrit une seule fois pour les éléments qui se suivent
   const li = it.map((i, n) => {
     const tag = i.tag || (o.auto ? (n === 0 ? 'Principale' : 'Secondaire') : '');
-    return `<li>${tag ? `<span class="crl-tag">${crEsc(tag)}</span>` : ''}${crEsc(i.text).replace(/\n/g, '<br>')}${crTxt(i.extra) ? `<span class="crl-extra">→ ${crEsc(i.extra).replace(/\n/g, '<br>')}</span>` : ''}</li>`;
+    const head = (tag && tag !== prev) ? `<li class="crl-grp"><span class="crl-tag">${crEsc(tag)}</span></li>` : '';
+    prev = tag;
+    return `${head}<li>${crEsc(i.text).replace(/\n/g, '<br>')}${crTxt(i.extra) ? `<span class="crl-extra">→ ${crEsc(i.extra).replace(/\n/g, '<br>')}</span>` : ''}</li>`;
   }).join('');
   return `<section class="crl-sec ${o.cls || ''}"><h3>${crEsc(title)}</h3><${o.num ? 'ol' : 'ul'}>${li}</${o.num ? 'ol' : 'ul'}></section>`;
 }

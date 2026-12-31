@@ -351,11 +351,14 @@ function crFicheList(title, arr, o) {
   o = o || {};
   const it = (arr || []).filter(i => crTxt(i.text) || crTxt(i.extra));
   if (!it.length) return '';
+  let prev = null; // z137 : l'étiquette (famille) s'écrit une seule fois pour les éléments qui se suivent
   const li = it.map((i, k) => {
     let tag = i.tag || (o.auto ? (k === 0 ? 'Principale' : 'Secondaire') : '');
     const txt = crEsc(i.text).replace(/\n/g, '<br>');
     const ex = crTxt(i.extra) ? `<span class="cr-fx-extra">→ ${crEsc(i.extra).replace(/\n/g, '<br>')}</span>` : '';
-    return `<li>${tag ? `<span class="cr-fx-tag">${crEsc(tag)}</span>` : ''}${txt}${ex}</li>`;
+    const head = (tag && tag !== prev) ? `<li class="cr-fx-grp">${crEsc(tag)}</li>` : '';
+    prev = tag;
+    return `${head}<li>${txt}${ex}</li>`;
   }).join('');
   return `<div class="cr-fx-list ${o.cls || ''}"><h4>${title}</h4><${o.num ? 'ol' : 'ul'}>${li}</${o.num ? 'ol' : 'ul'}></div>`;
 }
