@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z135 (31/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z136 (31/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -491,10 +491,10 @@ function crSetExtra(id, v) {
 }
 let crInfoOpen = true, crIntCardOpen = true;
 // z130 : brouillon / séance vide = cartes dépliées ; séance terminée = repliée
-function crFoldInit(p) { crInfoOpen = crIntCardOpen = !(p && p.status === 'terminee'); } // une seule carte « Intention de la séance » (z135) : crIntCardOpen la replie
+function crFoldInit(p) { crInfoOpen = crIntCardOpen = !(p && p.status === 'terminee'); igCmpRows = 0; } // une seule carte « Intention de la séance » (z135) : crIntCardOpen la replie
 // z61 : volets de la carte « Intention » (fermés par défaut, état gardé pendant la session)
 const crIntOpen = { aide: false, det: false };
-function crIntCount(p) { const n = ['objectif_individuel', 'comportements_attendus', 'criteres_reussite'].filter(k => String((p || crCur || {})[k] || '').trim()).length; return n + '/3 remplis'; }
+function crIntCount(p) { const n = ['objectif_individuel', 'criteres_reussite'].filter(k => String((p || crCur || {})[k] || '').trim()).length; return n + '/2 remplis'; }
 function crIntCountRefresh() { const e = document.getElementById('cr-int-n'); if (e) e.textContent = crIntCount(crCur); }
 function crRenderEditor(p) {
   if (!p || typeof p !== 'object') return; // jamais de séance « vide » : celle qui est ouverte reste intacte
@@ -544,7 +544,7 @@ function crRenderEditor(p) {
       </details>
       ${crIntField('3. Problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)")}<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>
       ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igHtml() : ''}
-      ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igCmpField() : crIntField('4. Comportements attendus', 'comportements_attendus', 'Ce que je dois voir : un comportement observable par ligne', 3, 'crIntCountRefresh()')}
+      ${igCmpField()}
       <details class="cr-fold" id="cr-int-det"${crIntOpen.det ? ' open' : ''} ontoggle="crIntOpen.det=this.open"><summary>Détails : objectif individuel, critères <span class="cr-fold-n" id="cr-int-n">${crIntCount(p)}</span></summary>
         ${crIntField('5. Objectif individuel', 'objectif_individuel', 'Un joueur ou un poste : ce que je lui demande dans ce contexte (un par ligne)', 2, 'crIntCountRefresh()')}
         ${crIntField('6. Critères de réussite', 'criteres_reussite', 'À quoi je vois que c\'est réussi : un critère par ligne (chiffré si possible)', 2, 'crIntCountRefresh()')}

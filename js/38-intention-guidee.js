@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z135 (31/12/2026)
+// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z136 (31/12/2026)
 // ---------- Intention guidée (défense) + bouton « Exemple » du créateur de séance ----------
 // Données d'une séance : crCur.intention_guidee = { on, sys, cas, arts: [articulations cochées], ck: { 'système|case|articulation': [comportements cochés] } }
 // Listes partagées entre coachs (table app_settings, valeur = texte JSON) :
@@ -63,12 +63,55 @@ function igGenerate() { // « Comportements attendus » = texte libre + lignes c
   crCur.comportements_attendus = parts.join('\n');
   crTouch();
 }
-function igSetLibre(v) { var g = igG(crCur); if (!g) return; g.libre = v; igGenerate(); if (typeof crIntCountRefresh === 'function') crIntCountRefresh(); var d = document.getElementById('ig-gen-t'); if (d) d.innerHTML = igGenHtml(g); }
 function igGenHtml(g) { var l = igGenLines(g); return l.length ? l.map(crEsc).join('<br>') : '<i>rien de coché pour le moment</i>'; }
-function igCmpField() { // champ « Comportements attendus » en mode guidé : texte libre (les cases cochées s'ajoutent à la suite)
-  var g = igEnsure();
-  return '<label class="cr-lbl">4. Comportements attendus</label><textarea class="cr-in cr-grow" id="ig-libre" rows="3" placeholder="Ce que je dois voir : un comportement observable par ligne" oninput="igSetLibre(this.value);crGrow(this)">' + crEsc(igLibre(g)) + '</textarea>' +
-    '<div class="ig-sub" style="margin-top:4px;">Les comportements cochés dans la zone Défense s\'ajoutent automatiquement à la suite.</div>';
+
+// ----- « Comportements attendus » : lignes numérotées (4 au départ, « + Ajouter une ligne ») ; la donnée reste un texte, une ligne par comportement -----
+var igCmpRows = 0; // nombre de lignes demandées par « + Ajouter » (remis à 0 à l'ouverture d'une séance)
+function igCmpSrc() { var g = igG(crCur); return (g && g.on) ? igLibre(g) : String(crCur.comportements_attendus || ''); }
+function igCmpLines() { return igCmpSrc().split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).filter(function (l) { return l.trim(); }); }
+function igCmpRow(n, v) {
+  return '<div class="ig-row"><span class="ig-n">' + n + '</span><input class="cr-in ig-ci" type="text" value="' + crEsc(v) + '" placeholder="Un comportement observable" oninput="igCmpIn()" onkeydown="igCmpKey(event,this)" onpaste="igCmpPaste(event,this)"><button type="button" class="ig-x" title="Vider ou retirer la ligne" onclick="igCmpDel(this)">✕</button></div>';
+}
+function igCmpField() {
+  var g = igG(crCur), on = !!(g && g.on), lines = igCmpLines(), n = Math.max(4, lines.length, igCmpRows), h = '';
+  h += '<label class="cr-lbl">4. Comportements attendus</label><div id="ig-cmp">';
+  for (var i = 0; i < n; i++) h += igCmpRow(i + 1, lines[i] || '');
+  if (on) igGenLines(g).forEach(function (t, k) { h += '<div class="ig-row ig-gen-row"><span class="ig-n">' + (n + k + 1) + '</span><div class="ig-gentxt">' + crEsc(t) + ' <small>Défense</small></div></div>'; });
+  h += '<button type="button" class="ig-chip add" id="ig-cmp-add" onclick="igCmpAdd()">+ Ajouter une ligne</button></div>';
+  if (on) h += '<div class="ig-sub" style="margin-top:4px;">Les lignes « Défense » viennent des cases cochées dans la zone Défense (décoche-les là-bas pour les retirer).</div>';
+  return h;
+}
+function igCmpInputs() { return Array.prototype.slice.call(document.querySelectorAll('#ig-cmp input.ig-ci')); }
+function igCmpRenum() { var k = 0; Array.prototype.forEach.call(document.querySelectorAll('#ig-cmp .ig-row'), function (r) { k++; var s = r.querySelector('.ig-n'); if (s) s.textContent = k; }); }
+function igCmpIn() { // enregistre : lignes vides ignorées, ordre conservé
+  var lines = igCmpInputs().map(function (e) { return e.value.replace(/\s+$/, ''); }).filter(function (l) { return l.trim(); }), g = igG(crCur);
+  if (g && g.on) { g.libre = lines.join('\n'); igGenerate(); }
+  else crSetField('comportements_attendus', lines.join('\n'));
+  if (typeof crIntCountRefresh === 'function') crIntCountRefresh();
+}
+function igCmpAdd(focus) { // ajoute une ligne vide à la fin des lignes de saisie
+  var ins = igCmpInputs(), last = ins[ins.length - 1]; if (!last) return null;
+  var row = last.parentNode, tmp = document.createElement('div'); tmp.innerHTML = igCmpRow(0, '');
+  row.parentNode.insertBefore(tmp.firstChild, row.nextSibling); igCmpRows = igCmpInputs().length; igCmpRenum();
+  var all = igCmpInputs(), nw = all[all.length - 1]; if (focus !== false && nw) nw.focus(); return nw;
+}
+function igCmpDel(btn) {
+  var row = btn.parentNode, ins = igCmpInputs(), inp = row.querySelector('input');
+  if (ins.length > 4) { row.parentNode.removeChild(row); igCmpRows = igCmpInputs().length; igCmpRenum(); } else { inp.value = ''; }
+  igCmpIn();
+}
+function igCmpKey(e, el) {
+  if (e.key !== 'Enter') return; e.preventDefault();
+  var ins = igCmpInputs(), i = ins.indexOf(el);
+  if (i < ins.length - 1) ins[i + 1].focus(); else igCmpAdd();
+}
+function igCmpPaste(e, el) { // un texte de plusieurs lignes collé se répartit sur les lignes suivantes
+  var t = (e.clipboardData || window.clipboardData) ? (e.clipboardData || window.clipboardData).getData('text') : ''; if (!t || t.indexOf('\n') < 0) return;
+  e.preventDefault();
+  var parts = t.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x; }); if (!parts.length) return;
+  var ins = igCmpInputs(), i = ins.indexOf(el);
+  parts.forEach(function (txt, k) { var tgt = ins[i + k]; if (!tgt) { tgt = igCmpAdd(false); ins = igCmpInputs(); } tgt.value = txt; });
+  igCmpIn();
 }
 function igProblem() { // phrase de la problématique, proposée quand on touche une case
   var g = igG(crCur), ci = g && igCasInfo(g.cas); if (!g || !ci) return;

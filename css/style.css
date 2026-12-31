@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z135 (31/12/2026) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z136 (31/12/2026) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -2095,3 +2095,10 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .ig-zh{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:15px;padding:2px 0 6px;}
 .ig-zh span{color:var(--gris-texte);}
 .cr-top2{display:block !important;}
+/* z136 — comportements attendus en lignes numérotées */
+.ig-row{display:flex;align-items:center;gap:8px;margin-top:6px;}
+.ig-n{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(120,130,150,.25);color:var(--gris-texte);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.ig-row .ig-ci{flex:1;min-width:0;}
+.ig-gentxt{flex:1;font-size:14px;line-height:1.35;background:rgba(120,130,150,.12);border-radius:8px;padding:8px 10px;}
+.ig-gentxt small{margin-left:6px;font-size:11px;font-weight:800;color:var(--gris-texte);text-transform:uppercase;letter-spacing:.5px;}
+#ig-cmp #ig-cmp-add{margin-top:8px;}
