@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z134 (30/12/2026)
+// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z135 (31/12/2026)
 // ---------- Intention guidée (défense) + bouton « Exemple » du créateur de séance ----------
 // Données d'une séance : crCur.intention_guidee = { on, sys, cas, arts: [articulations cochées], ck: { 'système|case|articulation': [comportements cochés] } }
 // Listes partagées entre coachs (table app_settings, valeur = texte JSON) :
@@ -148,7 +148,6 @@ function igHtml() { // bloc guidé : système, tableau, articulations, comportem
     h += '</tr>';
   });
   h += '</table>';
-  h += '<div id="ig-pb">' + crIntField('Phrase de la problématique (proposée, modifiable)', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, 'crIntNeg(this.value)') + '<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div></div>';
   h += '<label class="cr-lbl">Articulations concernées</label><div class="ig-chips">' + ar.map(function (a, i) { return igChip(a, g.arts.indexOf(a) >= 0, 'igPickArt(' + i + ')', 'igDel(\'art\',' + i + ')'); }).join('') + '<button type="button" class="ig-chip add" onclick="igOpenAdd(\'art\')">+ Ajouter</button></div>' + igAddRow('art', undefined, 'Nouvelle articulation (ex. P3/P4)');
   var ci = igCasInfo(g.cas);
   h += '<label class="cr-lbl">Comportements attendus' + (ci && g.sys ? ' <span class="ig-sub">· ' + crEsc(g.sys) + ' · ' + crEsc(ci[1]) + ' / ' + crEsc(ci[2]) + '</span>' : '') + '</label>';

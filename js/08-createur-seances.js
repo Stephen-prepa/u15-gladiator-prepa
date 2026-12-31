@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z134 (30/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z135 (31/12/2026)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -491,7 +491,7 @@ function crSetExtra(id, v) {
 }
 let crInfoOpen = true, crIntCardOpen = true;
 // z130 : brouillon / séance vide = cartes dépliées ; séance terminée = repliée
-function crFoldInit(p) { crInfoOpen = crIntCardOpen = !(p && p.status === 'terminee'); }
+function crFoldInit(p) { crInfoOpen = crIntCardOpen = !(p && p.status === 'terminee'); } // une seule carte « Intention de la séance » (z135) : crIntCardOpen la replie
 // z61 : volets de la carte « Intention » (fermés par défaut, état gardé pendant la session)
 const crIntOpen = { aide: false, det: false };
 function crIntCount(p) { const n = ['objectif_individuel', 'comportements_attendus', 'criteres_reussite'].filter(k => String((p || crCur || {})[k] || '').trim()).length; return n + '/3 remplis'; }
@@ -522,21 +522,17 @@ function crRenderEditor(p) {
       <div style="margin-top:10px;"><button type="button" class="cr-btn" id="cr-status-btn" onclick="crToggleDone()">${done ? '↩ Repasser en brouillon' : '✓ Marquer comme terminée'}</button><button type="button" class="cr-btn" style="margin-left:6px;" onclick="seanceImportPlan(crCur.id, true)">📝 Utiliser pour le résumé de séance</button></div>
     </div>
     <div class="cr-top2">
-    <div class="cr-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crInfoOpen=!crInfoOpen;document.getElementById('cr-info').style.display=crInfoOpen?'':'none';this.querySelector('span').textContent=crInfoOpen?'▲':'▼';">
-        <div style="font-size:16px;font-weight:800;color:var(--blanc);">Informations générales</div><span style="color:var(--gris-texte);">${crInfoOpen ? '▲' : '▼'}</span></div>
-      <div id="cr-info" style="${crInfoOpen ? '' : 'display:none;'}">
+    <div class="cr-card cr-int">
+      <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crIntCardOpen=!crIntCardOpen;document.getElementById('cr-int-body').style.display=crIntCardOpen?'':'none';this.querySelector('span').textContent=crIntCardOpen?'▲':'▼';if(crIntCardOpen)document.querySelectorAll('.cr-int textarea.cr-grow').forEach(crGrow);">
+        <div style="font-size:16px;font-weight:800;color:var(--blanc);margin-bottom:2px;">Intention de la séance</div><span style="color:var(--gris-texte);">${crIntCardOpen ? '▲' : '▼'}</span></div>
+      <div id="cr-int-body" style="${crIntCardOpen ? '' : 'display:none;'}">
+      <div id="cr-info" style="padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid rgba(120,130,150,.3);">
         ${crField('Thème', 'title', 'Thème de la séance')}
         <label class="cr-lbl">Date</label><input type="date" class="cr-in" value="${crEsc(p.seance_date || '')}" onchange="crSetField('seance_date',this.value)">
         <label class="cr-lbl">Couleur de la séance</label>
         <div class="cr-colrow">${CR_COULEURS.map(([k, l]) => `<button type="button" class="cr-colchip${p.couleur === k ? ' on' : ''}" data-sc="${k}" onclick="crSetColor('${k}')"><i></i>${l}</button>`).join('')}</div>
         ${crOptFields(p)}
       </div>
-    </div>
-    <div class="cr-card cr-int">
-      <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crIntCardOpen=!crIntCardOpen;document.getElementById('cr-int-body').style.display=crIntCardOpen?'':'none';this.querySelector('span').textContent=crIntCardOpen?'▲':'▼';if(crIntCardOpen)document.querySelectorAll('.cr-int textarea.cr-grow').forEach(crGrow);">
-        <div style="font-size:16px;font-weight:800;color:var(--blanc);margin-bottom:2px;">Intention de la séance</div><span style="color:var(--gris-texte);">${crIntCardOpen ? '▲' : '▼'}</span></div>
-      <div id="cr-int-body" style="${crIntCardOpen ? '' : 'display:none;'}">
       ${igBar()}
       <div style="font-size:12px;color:var(--gris-texte);margin-bottom:2px;">Du constat à l'objectif : pourquoi cette séance et face à quoi.</div>
       ${crIntField('1. Constat (ce que j\'observe)', 'constat_positif', 'Ce que je constate de l\'activité des joueurs sur le thème', 2)}
@@ -546,7 +542,8 @@ function crRenderEditor(p) {
         <div class="cr-chips cr-verbs" id="cr-int-verbs">${CR_VERBS.map(v => `<button type="button" class="cr-ctxchip cr-verbchip" onclick="crIntVerb('${v}')">${v}</button>`).join('')}</div>
         <div class="cr-chips" id="cr-int-chips">${CR_CTX_CHIPS.map(c => `<button type="button" class="cr-ctxchip" onclick="crIntChip(this)">${crEsc(c)}</button>`).join('')}</div>
       </details>
-      ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igHtml() : crIntField('3. Problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)") + '<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>'}
+      ${crIntField('3. Problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)")}<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>
+      ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igHtml() : ''}
       ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igCmpField() : crIntField('4. Comportements attendus', 'comportements_attendus', 'Ce que je dois voir : un comportement observable par ligne', 3, 'crIntCountRefresh()')}
       <details class="cr-fold" id="cr-int-det"${crIntOpen.det ? ' open' : ''} ontoggle="crIntOpen.det=this.open"><summary>Détails : objectif individuel, critères <span class="cr-fold-n" id="cr-int-n">${crIntCount(p)}</span></summary>
         ${crIntField('5. Objectif individuel', 'objectif_individuel', 'Un joueur ou un poste : ce que je lui demande dans ce contexte (un par ligne)', 2, 'crIntCountRefresh()')}
