@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z123 (14/12/2026)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z142 (01/01/2027)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -191,6 +191,46 @@ function crExNav(d) {
   crEx = { bi: f[j][0], ei: f[j][1], tab: crEx.tab }; crExInfoOpen = false;
   crRenderExView(); window.scrollTo(0, 0);
 }
+// ===== z142 : lignes avec gras / italique / souligné (zone de saisie enrichie) =====
+// Le texte brut reste dans it.text (tout le reste de l'appli le lit comme avant) ; la version mise en forme est gardée à côté dans it.html (b, i, u, retours à la ligne).
+function crRichSan(node) {
+  let out = '';
+  node.childNodes.forEach(n => {
+    if (n.nodeType === 3) { out += crEsc(n.nodeValue).replace(/\n/g, '<br>'); return; }
+    if (n.nodeType !== 1) return;
+    const t = n.tagName, st = n.style || {};
+    let inner = crRichSan(n);
+    if (t === 'BR') { out += '<br>'; return; }
+    if (t === 'B' || t === 'STRONG' || /^(bold|[6-9]00)$/.test(st.fontWeight || '')) inner = '<b>' + inner + '</b>';
+    if (t === 'I' || t === 'EM' || st.fontStyle === 'italic') inner = '<i>' + inner + '</i>';
+    if (t === 'U' || /underline/.test(st.textDecoration || st.textDecorationLine || '')) inner = '<u>' + inner + '</u>';
+    if (t === 'DIV' || t === 'P') { if (out && !/<br>$/.test(out)) out += '<br>'; out += inner; return; }
+    out += inner;
+  });
+  return out;
+}
+function crRichHas(h) { return /<(b|i|u)>/.test(h || ''); }
+function crRichText(h) { const d = document.createElement('div'); d.innerHTML = String(h || '').replace(/<br>/g, '\n'); return d.textContent; }
+// html à afficher pour une ligne : la version mise en forme si elle correspond bien au texte, sinon le texte simple
+function crRichOut(it) {
+  if (it && it.html && crRichHas(it.html) && crRichText(it.html).trim() === String(it.text || '').trim()) return it.html;
+  return crEsc(it && it.text).replace(/\n/g, '<br>');
+}
+function crRichBox(path, i, it, ph) {
+  const id = 'cr-li-' + path.replace(':', '-') + '-' + i;
+  return `<div class="cr-in cr-rich" id="${id}" contenteditable="true" role="textbox" data-ph="${ph}" oninput="crRichIn('${path}',${i},this)" onkeydown="crRichKey(event)" onpaste="crRichPaste(event)">${crRichOut(it)}</div>
+      <div class="cr-rich-bar"><button type="button" title="Gras (Cmd+B)" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="crRichCmd('bold')"><b>G</b></button><button type="button" title="Italique (Cmd+I)" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="crRichCmd('italic')"><i>I</i></button><button type="button" title="Souligné (Cmd+U)" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="crRichCmd('underline')"><u>S</u></button></div>`;
+}
+function crRichCmd(c) { try { document.execCommand('styleWithCSS', false, false); } catch (e) { } document.execCommand(c, false, null); const a = document.activeElement; if (a && a.classList && a.classList.contains('cr-rich')) a.dispatchEvent(new Event('input', { bubbles: true })); }
+function crRichKey(ev) { if (ev.key === 'Enter') { ev.preventDefault(); document.execCommand('insertLineBreak'); } }
+function crRichPaste(ev) { ev.preventDefault(); const t = (ev.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, t); }
+function crRichIn(path, i, el) {
+  const it = crListRef(path)[i]; if (!it) return;
+  if (!(el.textContent || '').trim() && !el.querySelector('br:not(:last-child)')) { if (!(el.textContent || '').length) el.innerHTML = ''; }
+  let h = crRichSan(el).replace(/(<br>)+$/, '');
+  it.text = crRichText(h); if (crRichHas(h)) it.html = h; else delete it.html;
+  crTouch();
+}
 function crGrow(el) { if (!el) return; el.style.height = 'auto'; el.style.height = Math.max(el.scrollHeight, el.closest('.cr-li') ? 36 : 42) + 'px'; }
 function crGrowAll() { document.querySelectorAll('#cr-ex-view textarea.cr-grow').forEach(crGrow); }
 function crListRef(path) {
@@ -207,7 +247,7 @@ function crListHtml(path, def) {
     }
     const ph = def.extra ? 'Erreur observée' : 'Écrire ici…';
     return `<div class="cr-li"><span class="cr-li-n">${i + 1}</span><div class="cr-li-b">${tag}
-      <textarea class="cr-in cr-grow" rows="1" id="cr-li-${path.replace(':', '-')}-${i}" placeholder="${ph}" oninput="crLiSet('${path}',${i},'text',this.value);crGrow(this)">${crEsc(it.text)}</textarea>
+      ${crRichBox(path, i, it, ph)}
       ${def.extra ? `<textarea class="cr-in cr-grow cr-li-extra" rows="1" placeholder="Correction / consigne corrective" oninput="crLiSet('${path}',${i},'extra',this.value);crGrow(this)">${crEsc(it.extra || '')}</textarea>` : ''}</div>
       <div class="cr-li-a"><button type="button" ${i === 0 ? 'disabled' : ''} onclick="crLiMove('${path}',${i},-1)">↑</button><button type="button" ${i === arr.length - 1 ? 'disabled' : ''} onclick="crLiMove('${path}',${i},1)">↓</button><button type="button" style="color:#ff6b6b;" onclick="crLiDel('${path}',${i})">✕</button></div></div>`;
   }).join('');
@@ -218,7 +258,7 @@ function crListHtml(path, def) {
 }
 function crLiAdd(path) { const a = crListRef(path); a.push({ id: crUid(), text: '' }); crTouch(); crRenderExView(); const el = document.getElementById('cr-li-' + path.replace(':', '-') + '-' + (a.length - 1)); if (el) el.focus(); }
 function crLiSug(path, text) { const a = crListRef(path); a.push({ id: crUid(), text }); crTouch(); crRenderExView(); }
-function crLiSet(path, i, f, v) { const it = crListRef(path)[i]; if (!it) return; if (f === 'tag') { if (v) it.tag = v; else delete it.tag; } else it[f] = v; crTouch(); }
+function crLiSet(path, i, f, v) { const it = crListRef(path)[i]; if (!it) return; if (f === 'tag') { if (v) it.tag = v; else delete it.tag; } else { it[f] = v; if (f === 'text') delete it.html; } crTouch(); }
 function crLiDel(path, i) { crListRef(path).splice(i, 1); crTouch(); crRenderExView(); }
 function crLiMove(path, i, d) { const a = crListRef(path), j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; crTouch(); crRenderExView(); }
 // matériel (exercice ou GB) : owner = 'x' | 'g'
@@ -354,7 +394,7 @@ function crFicheList(title, arr, o) {
   let prev = null; // z137 : l'étiquette (famille) s'écrit une seule fois pour les éléments qui se suivent
   const li = it.map((i, k) => {
     let tag = i.tag || (o.auto ? (k === 0 ? 'Principale' : 'Secondaire') : '');
-    const txt = crEsc(i.text).replace(/\n/g, '<br>');
+    const txt = crRichOut(i);
     const ex = crTxt(i.extra) ? `<span class="cr-fx-extra">→ ${crEsc(i.extra).replace(/\n/g, '<br>')}</span>` : '';
     const head = (tag && tag !== prev) ? `<li class="cr-fx-grp">${crEsc(tag)}</li>` : '';
     prev = tag;

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z113 (04/12/2026)
+// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z142 (01/01/2027)
 // ===== Lecture / Terrain : jeu ludique et renforcement musculaire (v26-10-z22) =====
 function crLectHasSchema(x) { return !!((x.schemaLib && x.schemaLib.drawings && x.schemaLib.drawings.length) || crSchemaHas(x)); }
 // jeu : but, équipes, règles (numérotées, en gros), points
@@ -446,7 +446,7 @@ function crEvoDel(i) { crEvoRef().splice(i, 1); crTouch(); crRenderExView(); }
 function crEvoMove(i, d) { const a = crEvoRef(), j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; crTouch(); crRenderExView(); }
 // ----- Listes à sous-items (Besoins, Fonctionnement…) -----
 function crGrpRow(path, i, it) {
-  return `<div class="cr-li"><span class="cr-li-n">•</span><div class="cr-li-b"><textarea class="cr-in cr-grow" rows="1" id="cr-li-${path.replace(':', '-')}-${i}" placeholder="Écrire ici…" oninput="crLiSet('${path}',${i},'text',this.value);crGrow(this)">${crEsc(it.text)}</textarea></div>
+  return `<div class="cr-li"><span class="cr-li-n">•</span><div class="cr-li-b">${crRichBox(path, i, it, 'Écrire ici…')}</div>
     <div class="cr-li-a"><button type="button" onclick="crLiMoveG('${path}',${i},-1)">↑</button><button type="button" onclick="crLiMoveG('${path}',${i},1)">↓</button><button type="button" style="color:#ff6b6b;" onclick="crLiDel('${path}',${i})">✕</button></div></div>`;
 }
 function crGroupHtml(tab) {

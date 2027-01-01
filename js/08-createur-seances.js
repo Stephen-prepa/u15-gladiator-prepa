@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z137 (31/12/2026)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z142 (01/01/2027)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -1081,7 +1081,7 @@ function crLectList(title, arr, o) {
     const tag = i.tag || (o.auto ? (n === 0 ? 'Principale' : 'Secondaire') : '');
     const head = (tag && tag !== prev) ? `<li class="crl-grp"><span class="crl-tag">${crEsc(tag)}</span></li>` : '';
     prev = tag;
-    return `${head}<li>${crEsc(i.text).replace(/\n/g, '<br>')}${crTxt(i.extra) ? `<span class="crl-extra">→ ${crEsc(i.extra).replace(/\n/g, '<br>')}</span>` : ''}</li>`;
+    return `${head}<li>${crRichOut(i)}${crTxt(i.extra) ? `<span class="crl-extra">→ ${crEsc(i.extra).replace(/\n/g, '<br>')}</span>` : ''}</li>`;
   }).join('');
   return `<section class="crl-sec ${o.cls || ''}"><h3>${crEsc(title)}</h3><${o.num ? 'ol' : 'ul'}>${li}</${o.num ? 'ol' : 'ul'}></section>`;
 }

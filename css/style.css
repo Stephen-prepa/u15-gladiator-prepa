@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z139 (01/01/2027) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z142 (01/01/2027) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -2106,3 +2106,10 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 .cr-fx-list li.cr-fx-grp{list-style:none;margin:6px 0 1px -18px;font-size:9.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#0a6bb8;break-after:avoid;}
 .cr-fx-list li.cr-fx-grp:first-child{margin-top:0;}
 .crl-sec li.crl-grp{list-style:none;margin:10px 0 0 -20px;break-after:avoid;} .crl-sec li.crl-grp:first-child{margin-top:0;}
+
+/* z142 : lignes avec gras / italique / souligné */
+.cr-in.cr-rich{min-height:36px;line-height:1.4;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;cursor:text;}
+.cr-rich:empty:before{content:attr(data-ph);color:var(--gris-texte,#8a94a6);pointer-events:none;}
+.cr-rich-bar{display:none;gap:4px;margin-top:2px;}
+.cr-li-b:focus-within .cr-rich-bar{display:flex;}
+.cr-rich-bar button{min-width:28px;height:24px;padding:0 6px;border-radius:6px;border:1px solid #c9d1de;background:#f3f5f9;color:#14213d;font-size:13px;line-height:1;cursor:pointer;}
