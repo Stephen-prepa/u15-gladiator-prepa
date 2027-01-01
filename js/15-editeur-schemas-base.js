@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z139 (01/01/2027)
+// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z140 (01/01/2027)
 // ===================== ÉDITEUR =====================
 // Superposition plein écran (ajoutée à <html>, comme le lecteur). Les exercices créés ici sont gardés sur l'appareil (localStorage) en attendant la sauvegarde Supabase (étape 4).
 const SCH_GROUPS = [
@@ -646,7 +646,6 @@ function schEdNextAsk() {
     + btn(3, '▢', 'Planche vierge', 'Repartir de zéro sur le même terrain')
     + btn(4, '🔁', 'Reproduire l\'enchaînement', 'Même schéma avec un 2ᵉ groupe (en miroir…), sur de nouvelles étapes')
     + btn(5, '🔀', 'Variante d\'une étape…', 'Copier n\'importe quelle étape pour montrer une autre suite (variantes B, C…)')
-    + schEdBalls().map((b, i) => b.id === schEdD().ballPlay || (!schEdD().ballPlay && i === 0) ? '' : `<button type="button" class="sche-ask-b" onclick="schEdNextBall('${b.id}')"><span class="sche-ask-i">${i + 1}</span><span><b>Continuer avec le ballon ${i + 1}</b><small>Le ballon ${i + 1} est joué à partir de l'étape suivante ; les autres restent où ils sont</small></span></button>`).join('')
     + `<button type="button" class="sche-ask-c" onclick="schEdAsk(0)">Annuler</button></div>`;
   o.addEventListener('pointerdown', ev => { if (ev.target === o) schEdAsk(0); });
   S.el.appendChild(o);
