@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — sw.js — dernière modification : version z147 (01/01/2027)
+// Prépa U15 HBCCS — sw.js — dernière modification : version z148 (01/01/2027)
 const CACHE_NAME = 'prepa-u15-hbccs-v2';
 const APP_SHELL = [
   './',
@@ -37,7 +37,7 @@ const APP_SHELL = [
   './js/26-activite-coachs.js',
   './js/27-criteres-evals.js',
   './js/28-champs-seance.js',
-  './js/29-devoirs-video.js', './js/30-cartes-joueurs.js', './js/31-animer-replay.js', './js/32-sociogramme.js', './js/33-hors-ligne.js', './js/34-cycle.js', './js/35-notes-riches.js', './js/36-courbes.js', './js/37-courbes-onglet.js', './js/38-intention-guidee.js', './js/39-opposition.js',
+  './js/29-devoirs-video.js', './js/30-cartes-joueurs.js', './js/31-animer-replay.js', './js/32-sociogramme.js', './js/33-hors-ligne.js', './js/34-cycle.js', './js/35-notes-riches.js', './js/36-courbes.js', './js/37-courbes-onglet.js', './js/38-intention-guidee.js', './js/39-opposition.js', './js/40-chrono-seance.js',
   './images/exemple-intention.png'
 ];
 

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z147 (01/01/2027)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z148 (01/01/2027)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -961,7 +961,7 @@ function crLectOpen(id, exId) {
   const items = [];
   (p.blocks || []).forEach((b, bi) => { if (oppOn(b)) items.push(oppLectItem(b, bi, oppCache[p.seance_date || ''])); else (b.exercises || []).forEach((raw, ei) => items.push({ x: crNormEx(raw), bname: b.name || 'Bloc', bi, ei })); });
   let k = exId ? items.findIndex(i => i.x.id === exId) : 0; if (k < 0) k = 0;
-  crLect = { p, items, k, sec: 'main', step: 0, toc: false }; oppLectLoad(crLect);
+  crLect = { p, items, k, sec: 'main', step: 0, toc: false }; oppLectLoad(crLect); seLoad(crLect);
   { const lectEl = document.getElementById('cr-lect'); if (lectEl) lectEl.setAttribute('data-sc', p.couleur || ''); }
   if (!crLectBound) {
     crLectBound = true;
@@ -975,7 +975,7 @@ function crLectOpen(id, exId) {
   document.getElementById('cr-lect').classList.add('show'); crLectRender();
 }
 function crLectClose() {
-  crLectRfStop(); crLectAnimStop(); crLect = null; const el = document.getElementById('cr-lect'); if (el) { el.classList.remove('show'); el.innerHTML = ''; }
+  seOnClose(); crLectRfStop(); crLectAnimStop(); crLect = null; const el = document.getElementById('cr-lect'); if (el) { el.classList.remove('show'); el.innerHTML = ''; }
   if (typeof sessionId === 'undefined' || !sessionId) releaseWakeLock();
 }
 function crLectGo(d, abs) {
@@ -1095,7 +1095,7 @@ function crLectList(title, arr, o) {
 function crLectRender() {
   const S = crLect, el = document.getElementById('cr-lect'); if (!S || !el) return;
   crLectApplyLayout();
-  const n = S.items.length, p = S.p;
+  const n = S.items.length, p = S.p; seSync(S);
   if (!n) { el.innerHTML = `<div class="crl-top"><button type="button" class="crl-back" onclick="crLectClose()">← Retour</button><div class="crl-ttl"><small>${crEsc(p.title)}</small><b>Aucun exercice</b></div></div><div class="crl-empty">Cette séance ne contient pas encore d'exercice.</div>`; return; }
   const it = S.items[S.k], x = it.x, kd = crKind(x), gbOk = crHasGb(x) && kd !== 'renfo', gb = S.sec === 'gb' && gbOk, g = x.gb || {}, on = crSecOn;
   const nm = (k, d) => (crSecDefs().find(t => t.k === k) || {}).label || d;
@@ -1139,11 +1139,12 @@ function crLectRender() {
   const seg = Array.from({ length: n }, (_, i) => `<button type="button" class="${i === S.k ? 'on' : (i < S.k ? 'past' : '')}" onclick="crLectGo(${i},true)" aria-label="Exercice ${i + 1}"></button>`).join('');
   const toc = S.toc ? `<div class="crl-toc"><div class="crl-toc-in"><div class="crl-toc-h"><b>Déroulé de la séance</b><button type="button" onclick="crLectToc()" aria-label="Fermer">✕</button></div>${(() => { let h = '', last = -1; S.items.forEach((q, i) => { if (q.bi !== last) { last = q.bi; h += `<div class="crl-toc-b">${crEsc(q.bname)}</div>`; } h += `<button type="button" class="${i === S.k ? 'on' : ''}" onclick="crLectGo(${i},true)"><span>${i + 1}</span><b>${crEsc(q.x.name || 'Exercice')}</b><em>${q.x.minutes ? crFmtDur(q.x.minutes) : ''}</em></button>`; }); return h; })()}</div></div>` : '';
   el.innerHTML = `<div class="crl-top"><button type="button" class="crl-back" onclick="crLectClose()">← Retour</button><div class="crl-ttl"><small>${crEsc(p.title)}</small><b>${crEsc(it.bname)} · exercice ${S.k + 1} / ${n}</b></div><button type="button" class="crl-lay" onclick="crLectLayout()" aria-label="Changer la mise en page" title="Changer la mise en page">${crLectIsSide() ? '▤' : '◫'}<span>${crLectIsSide() ? 'Empilé' : 'Côte à côte'}</span></button><button type="button" class="crl-tocb" onclick="crLectToc()" aria-label="Sommaire">☰</button></div>
+    ${seBarHtml()}
     <div class="crl-prog">${seg}</div>
     <div class="crl-head"><span class="crl-n">${S.k + 1}</span><h2>${crEsc(x.name || 'Exercice')}</h2><span class="crl-d">${x.minutes ? crFmtDur(x.minutes) : ''}</span></div>
     ${gbOk ? `<div class="crl-seg"><button type="button" class="${!gb ? 'on' : ''}" onclick="crLectSec('main')">Exercice</button><button type="button" class="${gb ? 'on' : ''}" onclick="crLectSec('gb')">🧤 Travail GB</button></div>` : ''}
     <div class="crl-main"><div class="crl-col crl-figc">${fig}</div><div class="crl-col crl-txt">${txt}</div></div>
-    <div class="crl-nav"><button type="button" class="crl-prev" onclick="crLectGo(-1)" ${S.k === 0 ? 'disabled' : ''}>← Précédent</button><button type="button" class="crl-mid" onclick="crLectToc()">☰ ${S.k + 1}/${n}</button>${S.k < n - 1 ? `<button type="button" class="crl-next" onclick="crLectGo(1)">Suivant →</button>` : `<button type="button" class="crl-next" onclick="crLectClose()">Fin de séance ✓</button>`}</div>${toc}`;
+    <div class="crl-nav"><button type="button" class="crl-prev" onclick="crLectGo(-1)" ${S.k === 0 ? 'disabled' : ''}>← Précédent</button><button type="button" class="crl-mid" onclick="crLectToc()">☰ ${S.k + 1}/${n}</button>${S.k < n - 1 ? `<button type="button" class="crl-next" onclick="crLectGo(1)">Suivant →</button>` : `<button type="button" class="crl-next" onclick="seFinish();crLectClose()">Fin de séance ✓</button>`}</div>${toc}`;
   crLectFit(); if (S.anim) crLectDrawAnim();
 }
 
