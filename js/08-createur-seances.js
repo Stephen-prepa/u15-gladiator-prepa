@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z149 (02/01/2027)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z150 (02/01/2027)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -426,27 +426,28 @@ const CR_CTX_CHIPS = ['Face à une défense 6-0', 'Face à une défense 5-1', 'F
 let crIntLast = 'objectif_principal';
 const CR_VERBS = ['Améliorer', 'Mettre en place', 'Construire', 'Développer', 'Renforcer', 'Automatiser', 'Stabiliser', 'Optimiser', 'Exploiter', 'Faire évoluer'];
 // z143 : mise en forme (gras / italique / souligné) pour ces champs ; la version mise en forme est gardée dans intention_guidee.rich (pas de nouvelle colonne)
-const CR_INT_RICH = ['constat_positif', 'constat', 'criteres_reussite'];
+const CR_INT_RICH = ['constat_positif', 'constat', 'criteres_reussite', 'objectif_principal', 'objectif_individuel'];
 function crIntRich() { const g = igEnsure(); if (!g.rich || typeof g.rich !== 'object') g.rich = {}; return g.rich; }
 function crIntRichGet(p, k) { const g = p && p.intention_guidee; return (g && g.rich && typeof g.rich === 'object') ? g.rich[k + '_h'] : ''; }
 function crIntField(label, key, ph, rows, extra) {
   const v = crCur[key] || '';
-  if (CR_INT_RICH.indexOf(key) >= 0) return `<label class="cr-lbl">${label}</label>` + crFBox('cr-int-' + key, 'crIntRich()', key, ph, "crSetField('" + key + "',v)", v, crIntRichGet(crCur, key), String(extra || '').replace(/this\.value/g, 'crPlainOf(this)'));
+  if (CR_INT_RICH.indexOf(key) >= 0) return `<label class="cr-lbl">${label}</label>` + crFBox('cr-int-' + key, 'crIntRich()', key, ph, "crSetField('" + key + "',v)", v, crIntRichGet(crCur, key), String(extra || '').replace(/this\.value/g, 'crPlainOf(this)'), "crIntLast='" + key + "'");
   return `<label class="cr-lbl">${label}</label><textarea class="cr-in cr-grow" id="cr-int-${key}" rows="1" placeholder="${crEsc(ph)}" onfocus="crIntLast='${key}'" oninput="crSetField('${key}',this.value);crGrow(this);${extra || ''}">${crEsc(v)}</textarea>`;
 }
 // Le verbe choisi se place au début du champ objectif (principal ou individuel) et remplace un verbe de la liste déjà présent
 function crIntVerb(v) {
   const k = (crIntLast === 'objectif_individuel') ? 'objectif_individuel' : 'objectif_principal';
   const el = document.getElementById('cr-int-' + k); if (!el) return;
-  let t = el.value.replace(/^\s+/, '');
+  let t = crElVal(el).replace(/^\s+/, '');
   CR_VERBS.slice().sort((a, b) => b.length - a.length).some(x => { if (t.toLowerCase().indexOf(x.toLowerCase()) === 0) { t = t.slice(x.length).replace(/^[\s,:–-]+/, ''); return true; } return false; });
-  el.value = v + ' ' + (t ? t.charAt(0).toLowerCase() + t.slice(1) : '');
-  crSetField(k, el.value); crIntVerbCheck(); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+  const nt = v + ' ' + (t ? t.charAt(0).toLowerCase() + t.slice(1) : '');
+  if (el.isContentEditable) { el.textContent = nt; el.dispatchEvent(new Event('input', { bubbles: true })); } else { el.value = nt; crSetField(k, el.value); }
+  crIntVerbCheck(); crElCaretEnd(el);
 }
 // Rappel discret : l'objectif principal commence par un verbe à l'infinitif
 function crIntVerbCheck() {
   const el = document.getElementById('cr-int-objectif_principal'), m = document.getElementById('cr-int-vchk'); if (!el || !m) return;
-  const w = (el.value.trim().split(/\s+/)[0] || '').toLowerCase().replace(/[^a-zàâçéèêëîïôûùüœ]/g, '');
+  const w = (crElVal(el).trim().split(/\s+/)[0] || '').toLowerCase().replace(/[^a-zàâçéèêëîïôûùüœ]/g, '');
   const ok = !w || /(er|ir|re|oir)$/.test(w) || w === 'faire';
   m.style.display = ok ? 'none' : ''; m.textContent = ok ? '' : 'Astuce : commence par un verbe à l\u2019infinitif (améliorer, construire, mettre en place…).';
 }
@@ -460,14 +461,15 @@ function crIntNeg(v) {
 function crIntChip(btn) {
   const k = (crIntLast === 'objectif_individuel') ? 'objectif_individuel' : 'objectif_principal';
   const el = document.getElementById('cr-int-' + k); if (!el) return;
-  const t = btn.textContent, cur = el.value;
-  el.value = cur && !/\s$/.test(cur) ? cur + (/[.,;:]$/.test(cur) ? ' ' : ', ') + t.charAt(0).toLowerCase() + t.slice(1) : cur + t;
-  crSetField(k, el.value); el.focus(); el.setSelectionRange(el.value.length, el.value.length);
+  const t = btn.textContent, cur = crElVal(el);
+  const add = cur && !/\s$/.test(cur) ? (/[.,;:]$/.test(cur) ? ' ' : ', ') + t.charAt(0).toLowerCase() + t.slice(1) : t;
+  if (el.isContentEditable) { el.appendChild(document.createTextNode(add)); el.dispatchEvent(new Event('input', { bubbles: true })); } else { el.value = cur + add; crSetField(k, el.value); }
+  crElCaretEnd(el);
 }
 function crField(label, key, ph, multi) {
   const v = crCur[key] || '';
   return `<label class="cr-lbl">${label}</label>` + (multi
-    ? `<textarea class="cr-in" rows="2" placeholder="${crEsc(ph)}" oninput="crSetField('${key}',this.value)">${crEsc(v)}</textarea>`
+    ? crFBox('cr-opt-' + key, 'crIntRich()', key, ph, "crSetField('" + key + "',v)", v, crIntRichGet(crCur, key))
     : `<input class="cr-in" placeholder="${crEsc(ph)}" value="${crEsc(v)}" oninput="crSetField('${key}',this.value)">`);
 }
 function crSetField(k, v) {
@@ -919,12 +921,12 @@ function crOpenFiche(id, exId) {
       crFichePlan = p; arts += crFicheEx(x, n, b.name, bi, ei, live);
     });
   });
-  const sec = lines(p.objectifs_secondaires), eqAll = crEquipText(crEquipAgg(p));
-  const cmp = lines(p.comportements_attendus), crit = lines(p.criteres_reussite), indiv = lines(p.objectif_individuel);
+  const sec = crFLines(p.objectifs_secondaires, crIntRichGet(p, 'objectifs_secondaires')), eqAll = crEquipText(crEquipAgg(p));
+  const cmp = crFLines(p.comportements_attendus, crIntRichGet(p, 'comportements_attendus')), crit = lines(p.criteres_reussite), indiv = crFLines(p.objectif_individuel, crIntRichGet(p, 'objectif_individuel'));
   const constatH = (crTxt(p.constat_positif) || crTxt(p.constat)) ? `<div class="cr-fiche-cst"><h3>Constat</h3>${crTxt(p.constat_positif) ? `<div><b>Point d\u2019appui :</b> ${crFOut(p.constat_positif, crIntRichGet(p, 'constat_positif'))}</div>` : ''}${crTxt(p.constat) ? `<div style="margin-top:4px;"><b>Problématique :</b> ${crFOut(p.constat, crIntRichGet(p, 'constat'))}</div>` : ''}</div>` : '';
-  const obj2 = (indiv.length || cmp.length || crit.length) ? `<div class="cr-fiche-cmp">${indiv.length ? `<div><h3>Objectif individuel</h3><ul>${indiv.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul></div>` : ''}${cmp.length ? `<div><h3>Comportements attendus</h3><ul>${cmp.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul></div>` : ''}${crit.length ? `<div><h3>Critères de réussite</h3><ul>${crFLines(p.criteres_reussite, crIntRichGet(p, 'criteres_reussite')).map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''}</div>` : '';
-  const obj = constatH + ((crTxt(p.objectif_principal) || sec.length) ? `<div class="cr-fiche-obj">${crTxt(p.objectif_principal) ? `<h3>Objectif de la séance</h3><div class="main">${crEsc(p.objectif_principal).replace(/\n/g, '<br>')}</div>` : ''}${sec.length ? `<h3>Objectifs secondaires</h3><ul>${sec.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul>` : ''}</div>` : '') + obj2;
-  const ctx = crTxt(p.contexte) ? `<div><div class="cr-fiche-h">Contexte</div><div>${crEsc(p.contexte).replace(/\n/g, '<br>')}</div></div>` : '', mat = eqAll ? `<div><div class="cr-fiche-h">Matériel global</div><div>${crEsc(eqAll)}</div></div>` : '';
+  const obj2 = (indiv.length || cmp.length || crit.length) ? `<div class="cr-fiche-cmp">${indiv.length ? `<div><h3>Objectif individuel</h3><ul>${indiv.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''}${cmp.length ? `<div><h3>Comportements attendus</h3><ul>${cmp.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''}${crit.length ? `<div><h3>Critères de réussite</h3><ul>${crFLines(p.criteres_reussite, crIntRichGet(p, 'criteres_reussite')).map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''}</div>` : '';
+  const obj = constatH + ((crTxt(p.objectif_principal) || sec.length) ? `<div class="cr-fiche-obj">${crTxt(p.objectif_principal) ? `<h3>Objectif de la séance</h3><div class="main">${crFOut(p.objectif_principal, crIntRichGet(p, 'objectif_principal'))}</div>` : ''}${sec.length ? `<h3>Objectifs secondaires</h3><ul>${sec.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}</div>` : '') + obj2;
+  const ctx = crTxt(p.contexte) ? `<div><div class="cr-fiche-h">Contexte</div><div>${crFOut(p.contexte, crIntRichGet(p, 'contexte'))}</div></div>` : '', mat = eqAll ? `<div><div class="cr-fiche-h">Matériel global</div><div>${crEsc(eqAll)}</div></div>` : '';
   const vids = (p.videos || []).length ? `<div class="cr-fiche-h">Vidéos</div>${(p.videos || []).map(v => `<div style="font-size:13px;word-break:break-all;">▶ ${crEsc(v.title || '')} <a href="${crEsc(v.url)}">${crEsc(v.url)}</a></div>`).join('')}` : '';
   document.getElementById('cr-fiche').innerHTML = `
     <div class="cr-fiche-bar"><button type="button" onclick="crCloseFiche()">← Retour</button><span class="cr-fiche-sp"></span><span id="cr-fiche-msg" class="msg" role="status"></span>

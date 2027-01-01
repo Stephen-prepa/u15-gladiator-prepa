@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z136 (31/12/2026)
+// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z150 (02/01/2027)
 // ---------- Intention guidée (défense) + bouton « Exemple » du créateur de séance ----------
 // Données d'une séance : crCur.intention_guidee = { on, sys, cas, arts: [articulations cochées], ck: { 'système|case|articulation': [comportements cochés] } }
 // Listes partagées entre coachs (table app_settings, valeur = texte JSON) :
@@ -61,6 +61,8 @@ function igGenerate() { // « Comportements attendus » = texte libre + lignes c
   var parts = [], lib = igLibre(g).replace(/\s+$/, ''); if (lib.trim()) parts.push(lib);
   igGenLines(g).forEach(function (l) { parts.push(l); });
   crCur.comportements_attendus = parts.join('\n');
+  var rc = crIntRich(), lh = rc.comportements_libre_h, gl = igGenLines(g);
+  if (lh && crRichHas(lh) && crRichText(lh).trim() === lib.trim()) rc.comportements_attendus_h = lh + (gl.length ? '<br>' + gl.map(crEsc).join('<br>') : ''); else delete rc.comportements_attendus_h;
   crTouch();
 }
 function igGenHtml(g) { var l = igGenLines(g); return l.length ? l.map(crEsc).join('<br>') : '<i>rien de coché pour le moment</i>'; }
@@ -69,24 +71,31 @@ function igGenHtml(g) { var l = igGenLines(g); return l.length ? l.map(crEsc).jo
 var igCmpRows = 0; // nombre de lignes demandées par « + Ajouter » (remis à 0 à l'ouverture d'une séance)
 function igCmpSrc() { var g = igG(crCur); return (g && g.on) ? igLibre(g) : String(crCur.comportements_attendus || ''); }
 function igCmpLines() { return igCmpSrc().split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).filter(function (l) { return l.trim(); }); }
-function igCmpRow(n, v) {
-  return '<div class="ig-row"><span class="ig-n">' + n + '</span><input class="cr-in ig-ci" type="text" value="' + crEsc(v) + '" placeholder="Un comportement observable" oninput="igCmpIn()" onkeydown="igCmpKey(event,this)" onpaste="igCmpPaste(event,this)"><button type="button" class="ig-x" title="Vider ou retirer la ligne" onclick="igCmpDel(this)">✕</button></div>';
+function igCmpRow(n, v, vh) { // v = texte, vh = même ligne mise en forme (z150 : zone G/I/S)
+  return '<div class="ig-row"><span class="ig-n">' + n + '</span><div class="cr-in cr-rich ig-ci" contenteditable="true" role="textbox" data-ph="Un comportement observable" oninput="igCmpIn()" onkeydown="igCmpKey(event,this)" onpaste="igCmpPaste(event,this)">' + (vh != null ? vh : crEsc(v)) + '</div><button type="button" class="ig-x" title="Vider ou retirer la ligne" onclick="igCmpDel(this)">✕</button></div>';
 }
 function igCmpField() {
-  var g = igG(crCur), on = !!(g && g.on), lines = igCmpLines(), n = Math.max(4, lines.length, igCmpRows), h = '';
-  h += '<label class="cr-lbl">4. Comportements attendus</label><div id="ig-cmp">';
-  for (var i = 0; i < n; i++) h += igCmpRow(i + 1, lines[i] || '');
+  var g = igG(crCur), on = !!(g && g.on), lines = igCmpLines(), hl = igCmpHtmlLines(), n = Math.max(4, lines.length, igCmpRows), h = '';
+  h += '<label class="cr-lbl">4. Comportements attendus</label><div class="cr-rf-wrap"><div id="ig-cmp">';
+  for (var i = 0; i < n; i++) h += igCmpRow(i + 1, lines[i] || '', (lines[i] && hl[i] != null) ? hl[i] : null);
   if (on) igGenLines(g).forEach(function (t, k) { h += '<div class="ig-row ig-gen-row"><span class="ig-n">' + (n + k + 1) + '</span><div class="ig-gentxt">' + crEsc(t) + ' <small>Défense</small></div></div>'; });
-  h += '<button type="button" class="ig-chip add" id="ig-cmp-add" onclick="igCmpAdd()">+ Ajouter une ligne</button></div>';
+  h += '<button type="button" class="ig-chip add" id="ig-cmp-add" onclick="igCmpAdd()">+ Ajouter une ligne</button></div>' + crRichBar() + '</div>';
   if (on) h += '<div class="ig-sub" style="margin-top:4px;">Les lignes « Défense » viennent des cases cochées dans la zone Défense (décoche-les là-bas pour les retirer).</div>';
   return h;
 }
-function igCmpInputs() { return Array.prototype.slice.call(document.querySelectorAll('#ig-cmp input.ig-ci')); }
+// mêmes lignes, mises en forme (G/I/S) quand la version enregistrée correspond encore au texte
+function igCmpHtmlLines() {
+  var g = igG(crCur), rich = (g && g.rich) || {};
+  if (g && g.on) return crFLines(igCmpSrc(), rich.comportements_libre_h);
+  return crFLines(igCmpSrc(), rich.comportements_attendus_h);
+}
+function igCmpInputs() { return Array.prototype.slice.call(document.querySelectorAll('#ig-cmp .ig-ci')); }
 function igCmpRenum() { var k = 0; Array.prototype.forEach.call(document.querySelectorAll('#ig-cmp .ig-row'), function (r) { k++; var s = r.querySelector('.ig-n'); if (s) s.textContent = k; }); }
-function igCmpIn() { // enregistre : lignes vides ignorées, ordre conservé
-  var lines = igCmpInputs().map(function (e) { return e.value.replace(/\s+$/, ''); }).filter(function (l) { return l.trim(); }), g = igG(crCur);
-  if (g && g.on) { g.libre = lines.join('\n'); igGenerate(); }
-  else crSetField('comportements_attendus', lines.join('\n'));
+function igCmpIn() { // enregistre : lignes vides ignorées, ordre conservé (texte brut + version mise en forme)
+  var rows = igCmpInputs().map(function (e) { var h = crRichSan(e).replace(/(<br>)+$/, ''); return { t: crRichText(h).replace(/\s+$/, ''), h: h }; }).filter(function (r) { return r.t.trim(); });
+  var lines = rows.map(function (r) { return r.t; }), hs = rows.map(function (r) { return r.h; }), fmt = hs.some(crRichHas), g = igG(crCur);
+  if (g && g.on) { g.libre = lines.join('\n'); var rc = crIntRich(); if (fmt) rc.comportements_libre_h = hs.join('<br>'); else delete rc.comportements_libre_h; igGenerate(); }
+  else { crSetField('comportements_attendus', lines.join('\n')); var rc2 = crIntRich(); if (fmt) rc2.comportements_attendus_h = hs.join('<br>'); else delete rc2.comportements_attendus_h; }
   if (typeof crIntCountRefresh === 'function') crIntCountRefresh();
 }
 function igCmpAdd(focus) { // ajoute une ligne vide à la fin des lignes de saisie
@@ -96,8 +105,8 @@ function igCmpAdd(focus) { // ajoute une ligne vide à la fin des lignes de sais
   var all = igCmpInputs(), nw = all[all.length - 1]; if (focus !== false && nw) nw.focus(); return nw;
 }
 function igCmpDel(btn) {
-  var row = btn.parentNode, ins = igCmpInputs(), inp = row.querySelector('input');
-  if (ins.length > 4) { row.parentNode.removeChild(row); igCmpRows = igCmpInputs().length; igCmpRenum(); } else { inp.value = ''; }
+  var row = btn.parentNode, ins = igCmpInputs(), inp = row.querySelector('.ig-ci');
+  if (ins.length > 4) { row.parentNode.removeChild(row); igCmpRows = igCmpInputs().length; igCmpRenum(); } else { inp.innerHTML = ''; }
   igCmpIn();
 }
 function igCmpKey(e, el) {
@@ -105,12 +114,12 @@ function igCmpKey(e, el) {
   var ins = igCmpInputs(), i = ins.indexOf(el);
   if (i < ins.length - 1) ins[i + 1].focus(); else igCmpAdd();
 }
-function igCmpPaste(e, el) { // un texte de plusieurs lignes collé se répartit sur les lignes suivantes
-  var t = (e.clipboardData || window.clipboardData) ? (e.clipboardData || window.clipboardData).getData('text') : ''; if (!t || t.indexOf('\n') < 0) return;
-  e.preventDefault();
+function igCmpPaste(e, el) { // un texte de plusieurs lignes collé se répartit sur les lignes suivantes ; toujours collé en texte brut
+  var t = (e.clipboardData || window.clipboardData) ? (e.clipboardData || window.clipboardData).getData('text') : ''; if (!t) return;
+  e.preventDefault(); if (t.indexOf('\n') < 0) { document.execCommand('insertText', false, t); return; }
   var parts = t.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x; }); if (!parts.length) return;
   var ins = igCmpInputs(), i = ins.indexOf(el);
-  parts.forEach(function (txt, k) { var tgt = ins[i + k]; if (!tgt) { tgt = igCmpAdd(false); ins = igCmpInputs(); } tgt.value = txt; });
+  parts.forEach(function (txt, k) { var tgt = ins[i + k]; if (!tgt) { tgt = igCmpAdd(false); ins = igCmpInputs(); } tgt.textContent = txt; });
   igCmpIn();
 }
 function igProblem() { // phrase de la problématique, proposée quand on touche une case
@@ -119,7 +128,7 @@ function igProblem() { // phrase de la problématique, proposée quand on touche
 }
 
 // ----- Actions (boutons) -----
-function igToggle() { var g = igEnsure(); if (!g) return; g.on = !g.on; if (g.on) { g.libre = igStrip(crCur.comportements_attendus, igGenLines(g)); igGenerate(); } crTouch(); igRefresh(); }
+function igToggle() { var g = igEnsure(); if (!g) return; g.on = !g.on; if (g.on) { g.libre = igStrip(crCur.comportements_attendus, igGenLines(g)); var rc0 = crIntRich(); if (rc0.comportements_attendus_h) rc0.comportements_libre_h = rc0.comportements_attendus_h; igGenerate(); } crTouch(); igRefresh(); }
 function igPickSys(i) { var g = igEnsure(), l = igList('intention_systemes', IG_SYS_DEF); if (!g || !l[i]) return; g.sys = (g.sys === l[i]) ? '' : l[i]; if (g.cas) igProblem(); igGenerate(); crTouch(); igRefresh(); }
 function igPickCas(c) { var g = igEnsure(); if (!g) return; g.cas = (g.cas === c) ? '' : c; if (g.cas) igProblem(); igGenerate(); crTouch(); igRefresh(); }
 function igPickArt(i) {

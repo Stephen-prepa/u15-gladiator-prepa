@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z149 (02/01/2027)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z150 (02/01/2027)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -238,10 +238,13 @@ function crRichIn(path, i, el) {
 // ----- z143 : mise en forme pour les champs de texte simples (but du jeu, objectifs, consignes…) -----
 // holder = objet qui porte le champ (le texte brut reste dans holder[key], la version mise en forme dans holder[key + '_h'])
 function crPlainOf(el) { return crRichText(crRichSan(el).replace(/(<br>)+$/, '')); }
+// valeur / écriture d'un champ, qu'il soit un champ de texte simple ou une zone mise en forme
+function crElVal(el) { return el && el.isContentEditable ? crPlainOf(el) : (el ? el.value : ''); }
+function crElCaretEnd(el) { el.focus(); try { if (el.isContentEditable) { const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } else el.setSelectionRange(el.value.length, el.value.length); } catch (e) { } }
 function crFOut(text, html) { return crRichOut({ text: text, html: html }); }
-function crFBox(id, holderJs, key, ph, setJs, cur, html, extraJs) {
+function crFBox(id, holderJs, key, ph, setJs, cur, html, extraJs, focusJs) {
   const h = `crFIn(this,function(){return ${holderJs};},'${key}',function(v){${setJs}});${extraJs || ''}`;
-  return `<div class="cr-rf-wrap"><div class="cr-in cr-rich" id="${id}" contenteditable="true" role="textbox" data-ph="${crEsc(ph)}" oninput="${crEsc(h)}" onkeydown="crRichKey(event)" onpaste="crRichPaste(event)">${crFOut(cur, html)}</div>${crRichBar()}</div>`;
+  return `<div class="cr-rf-wrap"><div class="cr-in cr-rich" id="${id}" contenteditable="true" role="textbox" data-ph="${crEsc(ph)}"${focusJs ? ' onfocus="' + crEsc(focusJs) + '"' : ''} oninput="${crEsc(h)}" onkeydown="crRichKey(event)" onpaste="crRichPaste(event)">${crFOut(cur, html)}</div>${crRichBar()}</div>`;
 }
 function crFIn(el, holderFn, key, setFn) {
   if (!(el.textContent || '').length) el.innerHTML = '';
