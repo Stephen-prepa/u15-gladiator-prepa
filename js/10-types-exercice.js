@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z143 (01/01/2027)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z144 (01/01/2027)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -385,23 +385,8 @@ function crRenderExView() {
     <div class="cr-ex-grid"><div>
     ${typeCard}
     <div class="cr-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="crExInfoOpen=!crExInfoOpen;document.getElementById('cr-ex-info').style.display=crExInfoOpen?'':'none';this.querySelector('span').textContent=crExInfoOpen?'▲':'▼';">
-        <div style="font-size:16px;font-weight:800;color:var(--blanc);">Détails de l’exercice</div><span style="color:var(--gris-texte);">${crExInfoOpen ? '▲' : '▼'}</span></div>
-      <div id="cr-ex-info" style="${crExInfoOpen ? '' : 'display:none;'}">
-      <label class="cr-lbl" style="margin-top:10px;">Objectif pédagogique</label>
+      <div style="font-size:16px;font-weight:800;color:var(--blanc);">Objectif pédagogique</div>
       ${crFBox('cr-f-ex-obj', 'crCurEx()', 'objective', 'Ce que les joueurs doivent savoir faire à la fin de l’exercice', "crExHeadSet('objective',v)", x.objective, x.objective_h)}
-      <div class="cr-2c"><div><label class="cr-lbl">Thème</label><input class="cr-in" placeholder="Attaque, défense, GB…" value="${crEsc(x.theme)}" oninput="crExHeadSet('theme',this.value)"></div>
-        <div><label class="cr-lbl">Sous-thème</label><input class="cr-in" value="${crEsc(x.subTheme)}" oninput="crExHeadSet('subTheme',this.value)"></div></div>
-      <label class="cr-lbl">Joueurs</label>
-      <input class="cr-in" placeholder="14 · 12 à 16 · à partir de 10" value="${crEsc(x.headcount.players)}" oninput="crExHeadSet('hc.players',this.value)">
-      <div class="cr-4c">
-        <div><label class="cr-lbl">Gardiens</label><input type="number" inputmode="numeric" min="0" class="cr-in" value="${crEsc(x.headcount.goalkeepers)}" oninput="crExHeadSet('hc.goalkeepers',this.value)"></div>
-        <div><label class="cr-lbl">Groupes</label><input type="number" inputmode="numeric" min="0" class="cr-in" value="${crEsc(x.headcount.groups)}" oninput="crExHeadSet('hc.groups',this.value)"></div>
-        <div><label class="cr-lbl">Par groupe</label><input type="number" inputmode="numeric" min="0" class="cr-in" value="${crEsc(x.headcount.perGroup)}" oninput="crExHeadSet('hc.perGroup',this.value)"></div>
-        <div><label class="cr-lbl">Ballons</label><input type="number" inputmode="numeric" min="0" class="cr-in" value="${crEsc(x.balls)}" oninput="crExHeadSet('balls',this.value)"></div></div>
-      <label class="cr-lbl">Espace</label>
-      <input class="cr-in" placeholder="½ terrain, 20 x 20 m…" value="${crEsc(x.space)}" oninput="crExHeadSet('space',this.value)">
-      </div>
     </div>
     ${kd === 'schema' ? `<div class="cr-card">
       <div style="font-size:15px;font-weight:800;color:var(--blanc);margin-bottom:8px;">Place tactique${nSteps > 1 ? ' · ' + nSteps + ' étapes' : ''}</div>
