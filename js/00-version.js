@@ -2,8 +2,8 @@
 // ===================== VERSION DE L'APPLICATION =====================
 // Source unique du numéro de version, affiché en bas à droite de l'accueil.
 // À modifier à chaque livraison (règles dans LISEZ-MOI.md).
-const APP_VERSION = 'z148';
-const APP_VERSION_DATE = '01/01/2027';
+const APP_VERSION = 'z149';
+const APP_VERSION_DATE = '02/01/2027';
 (function () {
   document.querySelectorAll('.app-version').forEach(function (el) {
     el.textContent = 'Version ' + APP_VERSION + ' · ' + APP_VERSION_DATE;

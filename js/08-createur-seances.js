@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z148 (01/01/2027)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z149 (02/01/2027)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -547,7 +547,7 @@ function crRenderEditor(p) {
         <div class="cr-chips cr-verbs" id="cr-int-verbs">${CR_VERBS.map(v => `<button type="button" class="cr-ctxchip cr-verbchip" onclick="crIntVerb('${v}')">${v}</button>`).join('')}</div>
         <div class="cr-chips" id="cr-int-chips">${CR_CTX_CHIPS.map(c => `<button type="button" class="cr-ctxchip" onclick="crIntChip(this)">${crEsc(c)}</button>`).join('')}</div>
       </details>
-      ${crIntField('3. Problématique qui en découle', 'constat', 'Ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)")}<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>
+      ${crIntField('3. Problématique (contexte des situations)', 'constat', 'Le contexte dans lequel se placent les situations : ce qu\'il reste à construire (sans négation)', 2, "crIntNeg(this.value)")}<div class="cr-int-neg" id="cr-int-neg" style="display:none;"></div>
       ${(crCur.intention_guidee && crCur.intention_guidee.on) ? igHtml() : ''}
       ${igCmpField()}
       <details class="cr-fold" id="cr-int-det"${crIntOpen.det ? ' open' : ''} ontoggle="crIntOpen.det=this.open"><summary>Détails : objectif individuel, critères <span class="cr-fold-n" id="cr-int-n">${crIntCount(p)}</span></summary>
@@ -916,7 +916,7 @@ function crOpenFiche(id, exId) {
     list.forEach((raw, ei) => {
       const x = crNormEx(raw), n = ++exNum;
       rows += `<a class="cr-fiche-link" href="#crfx-${x.id}" onclick="crFicheGo('${x.id}');return false;"><span>${n}. ${crEsc(x.name || 'Exercice')}</span><span>${x.minutes ? crFmtDur(x.minutes) : ''}</span></a>`;
-      arts += crFicheEx(x, n, b.name, bi, ei, live);
+      crFichePlan = p; arts += crFicheEx(x, n, b.name, bi, ei, live);
     });
   });
   const sec = lines(p.objectifs_secondaires), eqAll = crEquipText(crEquipAgg(p));
@@ -1133,6 +1133,7 @@ function crLectRender() {
     if (theme) txt = `<div class="crl-theme">${crEsc(theme)}</div>` + txt;
   }
   if (!txt && !(!gb && (crKind(x) === 'renfo' || (crKind(x) === 'jeu' && !crLectHasSchema(x))))) txt = `<div class="crl-nofig">Rien de renseigné pour ${gb ? 'le travail GB' : 'cet exercice'}.</div>`;
+  if (!gb && crTxt(p.constat)) txt = `<section class="crl-sec crl-ctx"><h3>Contexte</h3><p>${crFOut(p.constat, crIntRichGet(p, 'constat'))}</p></section>` + txt;
   { const bo = crTxt((p.blocks[it.bi] || {}).objective), so = crTxt(p.objectif_principal), cm = crTxt(p.comportements_attendus);
     if (bo || so || cm) txt = `<div class="crl-intent">${so ? `<div><b>Séance</b> ${crEsc(so).replace(/\n/g, ' · ')}</div>` : ''}${bo ? `<div><b>Bloc</b> ${crEsc(bo)}</div>` : ''}${cm ? `<div><b>À voir</b> ${crEsc(cm.split('\n').filter(Boolean).join(' · '))}</div>` : ''}</div>` + txt; }
   // --- cadre

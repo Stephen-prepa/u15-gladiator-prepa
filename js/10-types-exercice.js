@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z144 (01/01/2027)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z149 (02/01/2027)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -432,13 +432,14 @@ function crFicheList(title, arr, o) {
   }).join('');
   return `<div class="cr-fx-list ${o.cls || ''}"><h4>${title}</h4><${o.num ? 'ol' : 'ul'}>${li}</${o.num ? 'ol' : 'ul'}></div>`;
 }
+let crFichePlan = null; // séance en cours d'affichage en fiche (pour reprendre son contexte = problématique)
 function crFicheEx(x, num, bname, bi, ei, live) {
   const fact = (l, v, cls, h) => crTxt(v) ? `<div class="${cls || ''}"><dt>${l}</dt><dd>${h || crEsc(v).replace(/\n/g, '<br>')}</dd></div>` : '';
   const eq = crEquipText(crNormEquip(x.equipment).concat(parseInt(x.balls, 10) > 0 ? [{ name: 'Ballons', qty: parseInt(x.balls, 10) }] : []));
   const theme = [crTxt(x.theme), crTxt(x.subTheme)].filter(Boolean).join(' · ');
   const kd = crKind(x), jeu = kd === 'jeu' ? crNormJeu(x.jeu) : null;
   const jf = jeu ? fact('But du jeu', jeu.goal, 'main', crFOut(jeu.goal, jeu.goal_h)) + fact('Équipes', jeu.teams, '', crFOut(jeu.teams, jeu.teams_h)) + fact('Points', jeu.points, '', crFOut(jeu.points, jeu.points_h)) : '';
-  const facts = fact('Objectif', x.objective, 'main', crFOut(x.objective, x.objective_h)) + jf + fact('Thème', theme) + fact('Effectif', crHeadcountText(x)) + fact('Espace', x.space) + fact('Matériel', eq)
+  const facts = fact('Contexte', crFichePlan && crFichePlan.constat, 'main', crFichePlan ? crFOut(crFichePlan.constat, crIntRichGet(crFichePlan, 'constat')) : '') + fact('Objectif', x.objective, 'main', crFOut(x.objective, x.objective_h)) + jf + fact('Thème', theme) + fact('Effectif', crHeadcountText(x)) + fact('Espace', x.space) + fact('Matériel', eq)
     + fact('Disposition', x.org.setup) + fact('Groupes', x.org.groups) + fact('Rotations', x.org.rotations) + fact('Rôles', x.org.roles);
   const I = x.items;
   const row = (a, b) => (a || b) ? `<div class="cr-fx-row${a && b ? ' two' : ''}">${a}${b}</div>` : '';
