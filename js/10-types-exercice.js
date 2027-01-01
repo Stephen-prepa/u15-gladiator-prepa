@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z142 (01/01/2027)
+// Prépa U15 HBCCS — js/10-types-exercice.js — dernière modification : version z143 (01/01/2027)
 // ===== Types d'exercice : situation avec schéma (par défaut), jeu ludique, renforcement musculaire =====
 // x.kind absent = « schéma » (tous les exercices existants). Les données propres à un type (x.jeu, x.renfo) sont conservées quand on change de type : seules les rubriques affichées changent.
 const CR_KINDS = {
@@ -89,12 +89,12 @@ function crJeuHtml(x) {
     : `<button type="button" class="cr-btn" style="margin-top:12px;width:100%;" onclick="crJeuSchema()">＋ Ajouter un schéma (facultatif)</button>`;
   return `<div class="cr-card"><div class="cr-card-t">🎲 Le jeu</div>
     <label class="cr-lbl">But du jeu</label>
-    <textarea class="cr-in cr-grow" rows="2" placeholder="Ex. Marquer plus de buts que l’équipe adverse" oninput="crJeuSet('goal',this.value);crGrow(this)">${crEsc(j.goal)}</textarea>
+    ${crFBox('cr-f-jeu-goal', 'crCurEx().jeu', 'goal', 'Ex. Marquer plus de buts que l’équipe adverse', "crJeuSet('goal',v)", j.goal, j.goal_h)}
     <label class="cr-lbl">Équipes et organisation</label>
-    <textarea class="cr-in cr-grow" rows="2" placeholder="Ex. 2 équipes de 6, chasubles, un gardien par équipe" oninput="crJeuSet('teams',this.value);crGrow(this)">${crEsc(j.teams)}</textarea>
+    ${crFBox('cr-f-jeu-teams', 'crCurEx().jeu', 'teams', 'Ex. 2 équipes de 6, chasubles, un gardien par équipe', "crJeuSet('teams',v)", j.teams, j.teams_h)}
     ${crListHtml('i:regles', { title: 'Règles du jeu', sug: CR_JEU_SUG })}
     <label class="cr-lbl">Points et façon de gagner</label>
-    <textarea class="cr-in cr-grow" rows="2" placeholder="Ex. 1 but = 1 point, but après 5 passes = 3 points" oninput="crJeuSet('points',this.value);crGrow(this)">${crEsc(j.points)}</textarea>
+    ${crFBox('cr-f-jeu-points', 'crCurEx().jeu', 'points', 'Ex. 1 but = 1 point, but après 5 passes = 3 points', "crJeuSet('points',v)", j.points, j.points_h)}
     ${sch}</div>`;
 }
 // ----- Éditeur : renforcement musculaire -----
@@ -119,8 +119,8 @@ function crRfHtml(x) {
         <div class="cr-li-a"><button type="button" ${i === 0 ? 'disabled' : ''} onclick="crRfMove(${i},-1)">↑</button><button type="button" ${i === r.moves.length - 1 ? 'disabled' : ''} onclick="crRfMove(${i},1)">↓</button><button type="button" style="color:#ff6b6b;" onclick="crRfDel(${i})" aria-label="Supprimer">✕</button></div></div>
       ${circ ? '' : `<div class="cr-rf-nums"><div><label class="cr-lbl">Séries</label><input type="number" inputmode="numeric" class="cr-in" min="0" value="${crEsc(m.sets)}" oninput="crRfSet(${i},'sets',this.value)"></div><div><label class="cr-lbl">Répétitions</label><input class="cr-in" inputmode="numeric" placeholder="12 ou 8-10" value="${crEsc(m.reps)}" oninput="crRfSet(${i},'reps',this.value)"></div><div><label class="cr-lbl">ou durée (s)</label><input type="number" inputmode="numeric" class="cr-in" min="0" value="${crEsc(m.dur)}" oninput="crRfSet(${i},'dur',this.value)"></div><div><label class="cr-lbl">Récup (s)</label><input type="number" inputmode="numeric" class="cr-in" min="0" value="${crEsc(m.rest)}" oninput="crRfSet(${i},'rest',this.value)"></div></div>`}
       ${zoneSel(m, i)}
-      <textarea class="cr-in cr-grow" rows="1" placeholder="Consigne d’exécution" oninput="crRfSet(${i},'cue',this.value);crGrow(this)">${crEsc(m.cue)}</textarea>
-      <textarea class="cr-in cr-grow" rows="1" placeholder="Erreurs à éviter" oninput="crRfSet(${i},'errors',this.value);crGrow(this)">${crEsc(m.errors)}</textarea></div>`).join('');
+      ${crFBox('cr-f-rf-cue-' + i, 'crRfRef().moves[' + i + ']', 'cue', 'Consigne d’exécution', "crRfSet(" + i + ",'cue',v)", m.cue, m.cue_h)}
+      ${crFBox('cr-f-rf-err-' + i, 'crRfRef().moves[' + i + ']', 'errors', 'Erreurs à éviter', "crRfSet(" + i + ",'errors',v)", m.errors, m.errors_h)}</div>`).join('');
   const used = r.moves.map(m => crFold(m.name).trim());
   const sug = CR_RF_SUG.map((s, si) => [s, si]).filter(([s]) => !used.includes(crFold(s.name).trim()));
   return `<div class="cr-card"><div class="cr-card-t">💪 Séquence de renforcement</div>
@@ -135,10 +135,10 @@ function crFicheRenfo(x) {
   if (r.format === 'circuit') {
     const c = r.circuit, sec = crRfCircuitSec(r);
     return `<div class="cr-fx-rf"><h4>💪 Circuit chronométré</h4><div class="cr-fx-rfp">Travail <b>${c.work} s</b> · repos <b>${c.rest} s</b> · <b>${c.rounds} tour${c.rounds > 1 ? 's' : ''}</b>${c.rounds > 1 && c.between ? ` (${c.between} s entre les tours)` : ''} · durée ≈ <b>${crRfDurText(sec)}</b></div>
-      <table class="cr-fx-rft"><thead><tr><th>#</th><th>Station</th><th>Zone</th><th>Consigne / erreurs à éviter</th></tr></thead><tbody>${mv.map((m, i) => `<tr><td>${i + 1}</td><td><b>${crEsc(m.name || 'Station ' + (i + 1))}</b></td><td>${crEsc(m.zone)}</td><td>${crEsc(m.cue)}${crTxt(m.errors) ? `<span class="cr-fx-extra">✗ ${crEsc(m.errors)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+      <table class="cr-fx-rft"><thead><tr><th>#</th><th>Station</th><th>Zone</th><th>Consigne / erreurs à éviter</th></tr></thead><tbody>${mv.map((m, i) => `<tr><td>${i + 1}</td><td><b>${crEsc(m.name || 'Station ' + (i + 1))}</b></td><td>${crEsc(m.zone)}</td><td>${crFOut(m.cue, m.cue_h)}${crTxt(m.errors) ? `<span class="cr-fx-extra">✗ ${crFOut(m.errors, m.errors_h)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   }
   return `<div class="cr-fx-rf"><h4>💪 Séquence de renforcement</h4>
-    <table class="cr-fx-rft"><thead><tr><th>#</th><th>Mouvement</th><th>Séries × rép. / durée</th><th>Zone</th><th>Consigne / erreurs à éviter</th></tr></thead><tbody>${mv.map((m, i) => `<tr><td>${i + 1}</td><td><b>${crEsc(m.name || 'Mouvement ' + (i + 1))}</b></td><td>${crEsc(crRfLine(m))}</td><td>${crEsc(m.zone)}</td><td>${crEsc(m.cue)}${crTxt(m.errors) ? `<span class="cr-fx-extra">✗ ${crEsc(m.errors)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    <table class="cr-fx-rft"><thead><tr><th>#</th><th>Mouvement</th><th>Séries × rép. / durée</th><th>Zone</th><th>Consigne / erreurs à éviter</th></tr></thead><tbody>${mv.map((m, i) => `<tr><td>${i + 1}</td><td><b>${crEsc(m.name || 'Mouvement ' + (i + 1))}</b></td><td>${crEsc(crRfLine(m))}</td><td>${crEsc(m.zone)}</td><td>${crFOut(m.cue, m.cue_h)}${crTxt(m.errors) ? `<span class="cr-fx-extra">✗ ${crFOut(m.errors, m.errors_h)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function crKindMeta(x) {
   const kd = crKind(x); if (kd === 'schema') return '';
@@ -219,7 +219,11 @@ function crRichOut(it) {
 function crRichBox(path, i, it, ph) {
   const id = 'cr-li-' + path.replace(':', '-') + '-' + i;
   return `<div class="cr-in cr-rich" id="${id}" contenteditable="true" role="textbox" data-ph="${ph}" oninput="crRichIn('${path}',${i},this)" onkeydown="crRichKey(event)" onpaste="crRichPaste(event)">${crRichOut(it)}</div>
-      <div class="cr-rich-bar"><button type="button" title="Gras (Cmd+B)" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="crRichCmd('bold')"><b>G</b></button><button type="button" title="Italique (Cmd+I)" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="crRichCmd('italic')"><i>I</i></button><button type="button" title="Souligné (Cmd+U)" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="crRichCmd('underline')"><u>S</u></button></div>`;
+      ${crRichBar()}`;
+}
+function crRichBar() {
+  const b = (t, c, l) => `<button type="button" title="${t}" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault();this.dataset.t=Date.now();crRichCmd('${c}')" onclick="if(Date.now()-(+this.dataset.t||0)<600)return;crRichCmd('${c}')">${l}</button>`;
+  return `<div class="cr-rich-bar">${b('Gras (Cmd+B)', 'bold', '<b>G</b>')}${b('Italique (Cmd+I)', 'italic', '<i>I</i>')}${b('Souligné (Cmd+U)', 'underline', '<u>S</u>')}</div>`;
 }
 function crRichCmd(c) { try { document.execCommand('styleWithCSS', false, false); } catch (e) { } document.execCommand(c, false, null); const a = document.activeElement; if (a && a.classList && a.classList.contains('cr-rich')) a.dispatchEvent(new Event('input', { bubbles: true })); }
 function crRichKey(ev) { if (ev.key === 'Enter') { ev.preventDefault(); document.execCommand('insertLineBreak'); } }
@@ -231,6 +235,47 @@ function crRichIn(path, i, el) {
   it.text = crRichText(h); if (crRichHas(h)) it.html = h; else delete it.html;
   crTouch();
 }
+// ----- z143 : mise en forme pour les champs de texte simples (but du jeu, objectifs, consignes…) -----
+// holder = objet qui porte le champ (le texte brut reste dans holder[key], la version mise en forme dans holder[key + '_h'])
+function crPlainOf(el) { return crRichText(crRichSan(el).replace(/(<br>)+$/, '')); }
+function crFOut(text, html) { return crRichOut({ text: text, html: html }); }
+function crFBox(id, holderJs, key, ph, setJs, cur, html, extraJs) {
+  const h = `crFIn(this,function(){return ${holderJs};},'${key}',function(v){${setJs}});${extraJs || ''}`;
+  return `<div class="cr-rf-wrap"><div class="cr-in cr-rich" id="${id}" contenteditable="true" role="textbox" data-ph="${crEsc(ph)}" oninput="${crEsc(h)}" onkeydown="crRichKey(event)" onpaste="crRichPaste(event)">${crFOut(cur, html)}</div>${crRichBar()}</div>`;
+}
+function crFIn(el, holderFn, key, setFn) {
+  if (!(el.textContent || '').length) el.innerHTML = '';
+  const h = crRichSan(el).replace(/(<br>)+$/, ''), t = crRichText(h);
+  setFn(t);
+  const o = holderFn(); if (o) { if (crRichHas(h)) o[key + '_h'] = h; else delete o[key + '_h']; }
+  crTouch();
+}
+// lignes d'un texte mis en forme (une par retour à la ligne), balises refermées/rouvertes d'une ligne à l'autre
+function crRichLines(h) {
+  const out = [], open = []; let cur = '';
+  String(h || '').split(/(<\/?[biu]>|<br>)/).forEach(tok => {
+    if (tok === '<br>') { out.push(cur + open.slice().reverse().map(t => '</' + t + '>').join('')); cur = open.map(t => '<' + t + '>').join(''); }
+    else if (/^<[biu]>$/.test(tok)) { open.push(tok[1]); cur += tok; }
+    else if (/^<\/[biu]>$/.test(tok)) { const i = open.lastIndexOf(tok[2]); if (i >= 0) open.splice(i, 1); cur += tok; }
+    else cur += tok;
+  });
+  out.push(cur + open.slice().reverse().map(t => '</' + t + '>').join(''));
+  return out;
+}
+// lignes (texte brut) d'un champ « une ligne par élément », avec la version mise en forme quand elle est à jour
+function crFLines(text, html) {
+  const L = String(text || '').split('\n'), H = (html && crRichHas(html) && crRichText(html).trim() === String(text || '').trim()) ? crRichLines(html) : null;
+  const ok = H && H.length === L.length;
+  const out = []; L.forEach((l, i) => { if (l.trim()) out.push(ok ? H[i] : crEsc(l)); });
+  return out;
+}
+// la barre reste affichée tant qu'on écrit dans un champ (et un instant après, pour laisser le temps d'appuyer)
+(function () {
+  var tm = null;
+  function box(t) { return t && t.closest ? t.closest('.cr-li-b,.cr-rf-wrap') : null; }
+  document.addEventListener('focusin', function (e) { var b = box(e.target); if (!b) return; clearTimeout(tm); document.querySelectorAll('.rich-on').forEach(function (x) { if (x !== b) x.classList.remove('rich-on'); }); if (e.target.classList && e.target.classList.contains('cr-rich')) b.classList.add('rich-on'); });
+  document.addEventListener('focusout', function (e) { var b = box(e.target); if (!b) return; clearTimeout(tm); tm = setTimeout(function () { if (!b.contains(document.activeElement)) b.classList.remove('rich-on'); }, 700); });
+})();
 function crGrow(el) { if (!el) return; el.style.height = 'auto'; el.style.height = Math.max(el.scrollHeight, el.closest('.cr-li') ? 36 : 42) + 'px'; }
 function crGrowAll() { document.querySelectorAll('#cr-ex-view textarea.cr-grow').forEach(crGrow); }
 function crListRef(path) {
@@ -248,7 +293,7 @@ function crListHtml(path, def) {
     const ph = def.extra ? 'Erreur observée' : 'Écrire ici…';
     return `<div class="cr-li"><span class="cr-li-n">${i + 1}</span><div class="cr-li-b">${tag}
       ${crRichBox(path, i, it, ph)}
-      ${def.extra ? `<textarea class="cr-in cr-grow cr-li-extra" rows="1" placeholder="Correction / consigne corrective" oninput="crLiSet('${path}',${i},'extra',this.value);crGrow(this)">${crEsc(it.extra || '')}</textarea>` : ''}</div>
+      ${def.extra ? crFBox('cr-f-ex-' + path.replace(':', '-') + '-' + i, "crListRef('" + path + "')[" + i + "]", 'extra', 'Correction / consigne corrective', "crLiSet('" + path + "'," + i + ",'extra',v)", it.extra || '', it.extra_h) : ''}</div>
       <div class="cr-li-a"><button type="button" ${i === 0 ? 'disabled' : ''} onclick="crLiMove('${path}',${i},-1)">↑</button><button type="button" ${i === arr.length - 1 ? 'disabled' : ''} onclick="crLiMove('${path}',${i},1)">↓</button><button type="button" style="color:#ff6b6b;" onclick="crLiDel('${path}',${i})">✕</button></div></div>`;
   }).join('');
   const sug = (def.sug || []).filter(s => !arr.some(it => crFold(it.text).trim() === crFold(s).trim()));
@@ -319,7 +364,7 @@ function crRenderExView() {
     ? `<button type="button" class="cr-gb-add" onclick="crGbAdd()"><span style="font-size:26px;">🧤</span><span><b>Ajouter un travail GB</b><small>Objectif, consignes et schéma spécifiques au gardien de but</small></span></button>`
     : `<div class="cr-card cr-gb"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div style="font-size:15px;font-weight:800;color:var(--blanc);">🧤 Travail GB</div><button type="button" class="cr-btn sm danger" onclick="crGbRemove()">Retirer</button></div>
       <label class="cr-lbl" style="margin-top:4px;">Objectif pour le gardien</label>
-      <textarea class="cr-in cr-grow" rows="2" placeholder="Ex. Se replacer vite après une parade, lire l’épaule du tireur" oninput="crGbSet('objective',this.value);crGrow(this)">${crEsc(x.gb.objective)}</textarea>
+      ${crFBox('cr-f-gb-obj', 'crCurEx().gb', 'objective', 'Ex. Se replacer vite après une parade, lire l’épaule du tireur', "crGbSet('objective',v)", x.gb.objective, x.gb.objective_h)}
       ${crListHtml('g:instructions', { title: 'Consignes GB', sug: CR_GB_SUG.instructions })}
       ${crListHtml('g:success', { title: 'Critères de réussite GB', sug: CR_GB_SUG.success })}
       <div class="cr-list-t">Matériel spécifique</div>${crEquipHtml('g')}
@@ -344,7 +389,7 @@ function crRenderExView() {
         <div style="font-size:16px;font-weight:800;color:var(--blanc);">Détails de l’exercice</div><span style="color:var(--gris-texte);">${crExInfoOpen ? '▲' : '▼'}</span></div>
       <div id="cr-ex-info" style="${crExInfoOpen ? '' : 'display:none;'}">
       <label class="cr-lbl" style="margin-top:10px;">Objectif pédagogique</label>
-      <textarea class="cr-in cr-grow" rows="2" placeholder="Ce que les joueurs doivent savoir faire à la fin de l’exercice" oninput="crExHeadSet('objective',this.value);crGrow(this)">${crEsc(x.objective)}</textarea>
+      ${crFBox('cr-f-ex-obj', 'crCurEx()', 'objective', 'Ce que les joueurs doivent savoir faire à la fin de l’exercice', "crExHeadSet('objective',v)", x.objective, x.objective_h)}
       <div class="cr-2c"><div><label class="cr-lbl">Thème</label><input class="cr-in" placeholder="Attaque, défense, GB…" value="${crEsc(x.theme)}" oninput="crExHeadSet('theme',this.value)"></div>
         <div><label class="cr-lbl">Sous-thème</label><input class="cr-in" value="${crEsc(x.subTheme)}" oninput="crExHeadSet('subTheme',this.value)"></div></div>
       <label class="cr-lbl">Joueurs</label>
@@ -395,7 +440,7 @@ function crFicheList(title, arr, o) {
   const li = it.map((i, k) => {
     let tag = i.tag || (o.auto ? (k === 0 ? 'Principale' : 'Secondaire') : '');
     const txt = crRichOut(i);
-    const ex = crTxt(i.extra) ? `<span class="cr-fx-extra">→ ${crEsc(i.extra).replace(/\n/g, '<br>')}</span>` : '';
+    const ex = crTxt(i.extra) ? `<span class="cr-fx-extra">→ ${crFOut(i.extra, i.extra_h)}</span>` : '';
     const head = (tag && tag !== prev) ? `<li class="cr-fx-grp">${crEsc(tag)}</li>` : '';
     prev = tag;
     return `${head}<li>${txt}${ex}</li>`;
@@ -403,19 +448,19 @@ function crFicheList(title, arr, o) {
   return `<div class="cr-fx-list ${o.cls || ''}"><h4>${title}</h4><${o.num ? 'ol' : 'ul'}>${li}</${o.num ? 'ol' : 'ul'}></div>`;
 }
 function crFicheEx(x, num, bname, bi, ei, live) {
-  const fact = (l, v, cls) => crTxt(v) ? `<div class="${cls || ''}"><dt>${l}</dt><dd>${crEsc(v).replace(/\n/g, '<br>')}</dd></div>` : '';
+  const fact = (l, v, cls, h) => crTxt(v) ? `<div class="${cls || ''}"><dt>${l}</dt><dd>${h || crEsc(v).replace(/\n/g, '<br>')}</dd></div>` : '';
   const eq = crEquipText(crNormEquip(x.equipment).concat(parseInt(x.balls, 10) > 0 ? [{ name: 'Ballons', qty: parseInt(x.balls, 10) }] : []));
   const theme = [crTxt(x.theme), crTxt(x.subTheme)].filter(Boolean).join(' · ');
   const kd = crKind(x), jeu = kd === 'jeu' ? crNormJeu(x.jeu) : null;
-  const jf = jeu ? fact('But du jeu', jeu.goal, 'main') + fact('Équipes', jeu.teams) + fact('Points', jeu.points) : '';
-  const facts = fact('Objectif', x.objective, 'main') + jf + fact('Thème', theme) + fact('Effectif', crHeadcountText(x)) + fact('Espace', x.space) + fact('Matériel', eq)
+  const jf = jeu ? fact('But du jeu', jeu.goal, 'main', crFOut(jeu.goal, jeu.goal_h)) + fact('Équipes', jeu.teams, '', crFOut(jeu.teams, jeu.teams_h)) + fact('Points', jeu.points, '', crFOut(jeu.points, jeu.points_h)) : '';
+  const facts = fact('Objectif', x.objective, 'main', crFOut(x.objective, x.objective_h)) + jf + fact('Thème', theme) + fact('Effectif', crHeadcountText(x)) + fact('Espace', x.space) + fact('Matériel', eq)
     + fact('Disposition', x.org.setup) + fact('Groupes', x.org.groups) + fact('Rotations', x.org.rotations) + fact('Rôles', x.org.roles);
   const I = x.items;
   const row = (a, b) => (a || b) ? `<div class="cr-fx-row${a && b ? ' two' : ''}">${a}${b}</div>` : '';
   const on = crSecOn, nm = (k, d) => (crSecDefs().find(t => t.k === k) || {}).label || d;
   const grp = k => crFicheList(nm(k, k), (I[k] || []).map((it, i) => ({ it, i, g: crSubs(k).findIndex(z => z.id === crSubOf(k, it)) })).sort((a, b) => (a.g < 0 ? 99 : a.g) - (b.g < 0 ? 99 : b.g) || a.i - b.i).map(o => ({ ...o.it, tag: crSubName(k, o.it) })));
   const animBtn = (key, name, L) => { if (!crSchAnimOk(L)) return ''; crFicheAnimMap[key] = { name, drawings: L.drawings }; return `<button type="button" class="cr-fx-anim no-print" onclick="crFicheAnim('${key}')">▶ Animer l'enchaînement</button>`; };
-  const evo = (on('evolutions') && crEvoList(x).length) ? `<div class="cr-fx-list"><h4>Évolutions</h4><ul>${crEvoList(x).map((e, i) => `<li><span class="cr-fx-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b>' : ''}${crTxt(e.title) && crTxt(e.text) ? ' — ' : ''}${crEsc(e.text).replace(/\n/g, '<br>')}${crEvoExtra(e, x)}</li>`).join('')}</ul></div>` : '';
+  const evo = (on('evolutions') && crEvoList(x).length) ? `<div class="cr-fx-list"><h4>Évolutions</h4><ul>${crEvoList(x).map((e, i) => `<li><span class="cr-fx-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b>' : ''}${crTxt(e.title) && crTxt(e.text) ? ' — ' : ''}${crFOut(e.text, e.text_h)}${crEvoExtra(e, x)}</li>`).join('')}</ul></div>` : '';
   const customs = crCfgGet().custom.filter(c => on(c.k)).map(c => row(grp(c.k), '')).join('');
   const lists = (jeu ? row(crFicheList('Règles du jeu', I.regles, { num: true }), '') : '') + (on('besoins') ? row(grp('besoins'), '') : '') + (on('fonctionnement') ? row(grp('fonctionnement'), '') : '')
     + (on('comportements') ? row(grp('comportements'), '') : '') + (on('reussite') ? row(grp('reussite'), '') : '') + row(evo, '') + customs
@@ -428,7 +473,7 @@ function crFicheEx(x, num, bname, bi, ei, live) {
   let gb = '';
   if (kd !== 'renfo' && crHasGb(x)) {
     const g = x.gb, geq = crEquipText(g.equipment);
-    gb = `<div class="cr-fx-gb"><h4>🧤 Travail GB</h4>${crTxt(g.objective) ? `<div class="cr-fx-gbo">${crEsc(g.objective).replace(/\n/g, '<br>')}</div>` : ''}`
+    gb = `<div class="cr-fx-gb"><h4>🧤 Travail GB</h4>${crTxt(g.objective) ? `<div class="cr-fx-gbo">${crFOut(g.objective, g.objective_h)}</div>` : ''}`
       + `<div class="cr-fiche-body">${g.schemaLib ? `<div>${animBtn(x.id + '-gb', (x.name || 'Exercice') + ' · GB', g.schemaLib)}${crFicheSchemaLib(g.schemaLib)}</div>` : ''}<div>${row(crFicheList('Consignes GB', g.instructions), '')}${row(crFicheList('Critères de réussite GB', g.success), '')}${geq ? `<div class="cr-fx-gbe">Matériel GB : ${crEsc(geq)}</div>` : ''}</div></div></div>`;
   }
   const vids = x.videos.map(v => `<div style="margin-top:4px;word-break:break-all;">▶ ${crEsc(v.title || '')} <a href="${crEsc(v.url)}">${crEsc(v.url)}</a></div>`).join('');

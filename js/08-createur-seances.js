@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z142 (01/01/2027)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z143 (01/01/2027)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -425,8 +425,13 @@ function crSel(opts, val, cb) {
 const CR_CTX_CHIPS = ['Face à une défense 6-0', 'Face à une défense 5-1', 'Face à une défense 3-2-1', 'Face à une défense étagée', 'Face à une défense agressive', 'Sur grands espaces', 'En espace réduit', 'En contre-attaque', 'En montée de balle', 'En supériorité numérique', 'En infériorité numérique', 'Contre repli défensif', 'Sous pression', 'Pour…'];
 let crIntLast = 'objectif_principal';
 const CR_VERBS = ['Améliorer', 'Mettre en place', 'Construire', 'Développer', 'Renforcer', 'Automatiser', 'Stabiliser', 'Optimiser', 'Exploiter', 'Faire évoluer'];
+// z143 : mise en forme (gras / italique / souligné) pour ces champs ; la version mise en forme est gardée dans intention_guidee.rich (pas de nouvelle colonne)
+const CR_INT_RICH = ['constat_positif', 'constat', 'criteres_reussite'];
+function crIntRich() { const g = igEnsure(); if (!g.rich || typeof g.rich !== 'object') g.rich = {}; return g.rich; }
+function crIntRichGet(p, k) { const g = p && p.intention_guidee; return (g && g.rich && typeof g.rich === 'object') ? g.rich[k + '_h'] : ''; }
 function crIntField(label, key, ph, rows, extra) {
   const v = crCur[key] || '';
+  if (CR_INT_RICH.indexOf(key) >= 0) return `<label class="cr-lbl">${label}</label>` + crFBox('cr-int-' + key, 'crIntRich()', key, ph, "crSetField('" + key + "',v)", v, crIntRichGet(crCur, key), String(extra || '').replace(/this\.value/g, 'crPlainOf(this)'));
   return `<label class="cr-lbl">${label}</label><textarea class="cr-in cr-grow" id="cr-int-${key}" rows="1" placeholder="${crEsc(ph)}" onfocus="crIntLast='${key}'" oninput="crSetField('${key}',this.value);crGrow(this);${extra || ''}">${crEsc(v)}</textarea>`;
 }
 // Le verbe choisi se place au début du champ objectif (principal ou individuel) et remplace un verbe de la liste déjà présent
@@ -914,8 +919,8 @@ function crOpenFiche(id, exId) {
   });
   const sec = lines(p.objectifs_secondaires), eqAll = crEquipText(crEquipAgg(p));
   const cmp = lines(p.comportements_attendus), crit = lines(p.criteres_reussite), indiv = lines(p.objectif_individuel);
-  const constatH = (crTxt(p.constat_positif) || crTxt(p.constat)) ? `<div class="cr-fiche-cst"><h3>Constat</h3>${crTxt(p.constat_positif) ? `<div><b>Point d\u2019appui :</b> ${crEsc(p.constat_positif).replace(/\n/g, '<br>')}</div>` : ''}${crTxt(p.constat) ? `<div style="margin-top:4px;"><b>Problématique :</b> ${crEsc(p.constat).replace(/\n/g, '<br>')}</div>` : ''}</div>` : '';
-  const obj2 = (indiv.length || cmp.length || crit.length) ? `<div class="cr-fiche-cmp">${indiv.length ? `<div><h3>Objectif individuel</h3><ul>${indiv.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul></div>` : ''}${cmp.length ? `<div><h3>Comportements attendus</h3><ul>${cmp.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul></div>` : ''}${crit.length ? `<div><h3>Critères de réussite</h3><ul>${crit.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul></div>` : ''}</div>` : '';
+  const constatH = (crTxt(p.constat_positif) || crTxt(p.constat)) ? `<div class="cr-fiche-cst"><h3>Constat</h3>${crTxt(p.constat_positif) ? `<div><b>Point d\u2019appui :</b> ${crFOut(p.constat_positif, crIntRichGet(p, 'constat_positif'))}</div>` : ''}${crTxt(p.constat) ? `<div style="margin-top:4px;"><b>Problématique :</b> ${crFOut(p.constat, crIntRichGet(p, 'constat'))}</div>` : ''}</div>` : '';
+  const obj2 = (indiv.length || cmp.length || crit.length) ? `<div class="cr-fiche-cmp">${indiv.length ? `<div><h3>Objectif individuel</h3><ul>${indiv.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul></div>` : ''}${cmp.length ? `<div><h3>Comportements attendus</h3><ul>${cmp.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul></div>` : ''}${crit.length ? `<div><h3>Critères de réussite</h3><ul>${crFLines(p.criteres_reussite, crIntRichGet(p, 'criteres_reussite')).map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''}</div>` : '';
   const obj = constatH + ((crTxt(p.objectif_principal) || sec.length) ? `<div class="cr-fiche-obj">${crTxt(p.objectif_principal) ? `<h3>Objectif de la séance</h3><div class="main">${crEsc(p.objectif_principal).replace(/\n/g, '<br>')}</div>` : ''}${sec.length ? `<h3>Objectifs secondaires</h3><ul>${sec.map(l => `<li>${crEsc(l)}</li>`).join('')}</ul>` : ''}</div>` : '') + obj2;
   const ctx = crTxt(p.contexte) ? `<div><div class="cr-fiche-h">Contexte</div><div>${crEsc(p.contexte).replace(/\n/g, '<br>')}</div></div>` : '', mat = eqAll ? `<div><div class="cr-fiche-h">Matériel global</div><div>${crEsc(eqAll)}</div></div>` : '';
   const vids = (p.videos || []).length ? `<div class="cr-fiche-h">Vidéos</div>${(p.videos || []).map(v => `<div style="font-size:13px;word-break:break-all;">▶ ${crEsc(v.title || '')} <a href="${crEsc(v.url)}">${crEsc(v.url)}</a></div>`).join('')}` : '';
@@ -1098,7 +1103,7 @@ function crLectRender() {
   let txt = '';
   if (gb) {
     const geq = crEquipText(crNormEquip(g.equipment));
-    txt = (crTxt(g.objective) ? `<section class="crl-obj"><h3>Objectif GB</h3><p>${crEsc(g.objective).replace(/\n/g, '<br>')}</p></section>` : '')
+    txt = (crTxt(g.objective) ? `<section class="crl-obj"><h3>Objectif GB</h3><p>${crFOut(g.objective, g.objective_h)}</p></section>` : '')
       + (geq ? `<section class="crl-sec"><h3>Matériel</h3><p>${crEsc(geq)}</p></section>` : '')
       + crLectList('Consignes GB', g.instructions) + crLectList('Critères de réussite GB', g.success, { cls: 'key' });
   } else {
@@ -1108,12 +1113,12 @@ function crLectRender() {
     const chipsR = rows.filter(r => !r[2]), bigR = rows.filter(r => r[2]);
     const disp = rows.length ? `<section class="crl-sec crl-disp"><h3>Dispositif</h3>${chipsR.length ? `<div class="crl-chips">${chipsR.map(r => `<span><b>${r[0]}</b> ${crEsc(r[1])}</span>`).join('')}</div>` : ''}${bigR.length ? `<dl>${bigR.map(r => `<div class="hl"><dt>${r[0]}</dt><dd>${crEsc(r[1]).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>` : ''}</section>` : '';
     const evs = crEvoList(x);
-    const evo = (on('evolutions') && evs.length) ? `<section class="crl-sec"><h3>Évolutions</h3><ul>${evs.map((e, i) => `<li><span class="crl-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b> ' : ''}${crEsc(e.text || '').replace(/\n/g, '<br>')}${crEvoExtra(e, x)}</li>`).join('')}</ul></section>` : '';
+    const evo = (on('evolutions') && evs.length) ? `<section class="crl-sec"><h3>Évolutions</h3><ul>${evs.map((e, i) => `<li><span class="crl-tag">Évolution N°${i + 1}</span>${crTxt(e.title) ? '<b>' + crEsc(e.title) + '</b> ' : ''}${crFOut(e.text, e.text_h)}${crEvoExtra(e, x)}</li>`).join('')}</ul></section>` : '';
     const L1 = (k, t, o) => on(k) ? crLectList(nm(k, t), crLectItems(x, k), o) : '';
     const rfR = kd === 'renfo' ? crNormRenfo(x.renfo) : null;
     const rfTxt = (rfR && rfR.format === 'circuit' && rfR.moves.length) ? `<section class="crl-sec"><h3>Circuit</h3><p>Travail <b>${rfR.circuit.work} s</b> · repos <b>${rfR.circuit.rest} s</b> · <b>${rfR.circuit.rounds} tour${rfR.circuit.rounds > 1 ? 's' : ''}</b>${rfR.circuit.rounds > 1 && rfR.circuit.between ? ` (${rfR.circuit.between} s entre les tours)` : ''}<br>Durée ≈ <b>${crRfDurText(crRfCircuitSec(rfR))}</b></p><ol>${rfR.moves.map((m, i) => `<li>${crEsc(m.name || 'Station ' + (i + 1))}</li>`).join('')}</ol></section>` : '';
     const jeuTxt = (kd === 'jeu' && crLectHasSchema(x)) ? crLectJeu(x) : '';
-    txt = (crTxt(x.objective) ? `<section class="crl-obj"><h3>Objectif</h3><p>${crEsc(x.objective).replace(/\n/g, '<br>')}</p></section>` : '') + jeuTxt + rfTxt + ((kd === 'renfo' || kd === 'jeu') && typeof rnLect === 'function' ? rnLect(x) : '') + disp
+    txt = (crTxt(x.objective) ? `<section class="crl-obj"><h3>Objectif</h3><p>${crFOut(x.objective, x.objective_h)}</p></section>` : '') + jeuTxt + rfTxt + ((kd === 'renfo' || kd === 'jeu') && typeof rnLect === 'function' ? rnLect(x) : '') + disp
       + L1('comportements', 'Comportements attendus', { cls: 'key' }) + L1('reussite', 'Critères de réussite', { cls: 'key' })
       + (on('consignes') ? crLectList('Consignes', crLectItems(x, 'consignes'), { auto: true }) : '')
       + L1('besoins', 'Besoins') + L1('fonctionnement', 'Fonctionnement') + evo

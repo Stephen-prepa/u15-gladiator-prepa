@@ -1,10 +1,10 @@
-// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z142 (01/01/2027)
+// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z143 (01/01/2027)
 // ===== Lecture / Terrain : jeu ludique et renforcement musculaire (v26-10-z22) =====
 function crLectHasSchema(x) { return !!((x.schemaLib && x.schemaLib.drawings && x.schemaLib.drawings.length) || crSchemaHas(x)); }
 // jeu : but, équipes, règles (numérotées, en gros), points
 function crLectJeu(x) {
-  const j = crNormJeu(x.jeu), P = (t, v, cls) => crTxt(v) ? `<section class="crl-sec ${cls || ''}"><h3>${t}</h3><p>${crEsc(v).replace(/\n/g, '<br>')}</p></section>` : '';
-  return P('But du jeu', j.goal, 'key') + P('Équipes et organisation', j.teams) + crLectList('Règles du jeu', (x.items || {}).regles, { num: true, cls: 'key' }) + P('Points / façon de gagner', j.points, 'key');
+  const j = crNormJeu(x.jeu), P = (t, v, cls, h) => crTxt(v) ? `<section class="crl-sec ${cls || ''}"><h3>${t}</h3><p>${h || crEsc(v).replace(/\n/g, '<br>')}</p></section>` : '';
+  return P('But du jeu', j.goal, 'key', crFOut(j.goal, j.goal_h)) + P('Équipes et organisation', j.teams, '', crFOut(j.teams, j.teams_h)) + crLectList('Règles du jeu', (x.items || {}).regles, { num: true, cls: 'key' }) + P('Points / façon de gagner', j.points, 'key', crFOut(j.points, j.points_h));
 }
 // ----- sons, vibrations -----
 function crLectMute() { try { return localStorage.getItem('crLectMute') === '1'; } catch (e) { return false; } }
@@ -100,7 +100,7 @@ function crLectChrHtml(r) {
     if (ph.t === 'work') nextTxt = !nx ? 'Dernière station !' : nx.t === 'rest' ? 'Ensuite : repos ' + nx.dur + ' s, puis ' + nm(nx.next) : nx.t === 'between' ? 'Ensuite : récupération ' + nx.dur + ' s avant le tour ' + (nx.r + 1) : 'Ensuite : ' + nm(nx.s);
     else if (nx && nx.t === 'work') nextTxt = 'Départ dans ' + ph.dur + ' s';
   }
-  const cue = cueM ? [crTxt(cueM.cue), crTxt(cueM.zone) ? 'Zone : ' + cueM.zone : '', crTxt(cueM.errors) ? '✗ ' + cueM.errors : ''].filter(Boolean).map(t => crEsc(t)).join('<br>') : '';
+  const cue = cueM ? [crTxt(cueM.cue), crTxt(cueM.zone) ? 'Zone : ' + cueM.zone : '', crTxt(cueM.errors) ? '✗ ' + cueM.errors : ''].filter(Boolean).map((t, k) => (k === 0 && crTxt(cueM.cue)) ? crFOut(cueM.cue, cueM.cue_h) : crEsc(t)).join('<br>') : '';
   const left = c.running ? Math.max(0, (c.end - performance.now()) / 1000) : c.left;
   const started = c.i > 0 || c.left < c.ph[0].dur - 0.05;
   const go = c.running ? '⏸ Pause' : (c.done ? '↻ Recommencer' : (started ? '▶ Reprendre' : '▶ Démarrer'));
@@ -132,7 +132,7 @@ function crLectTableHtml(r) {
     const n = Math.max(1, parseInt(m.sets, 10) || 1), d = Math.min(n, S.ticks[m.id] || 0); tot += n; done += d;
     const ln = crRfLine(m);
     return `<div class="crl-rm${d >= n ? ' ok' : ''}"><div class="crl-rm-h"><span class="crl-n">${i + 1}</span><b>${crEsc(m.name || 'Mouvement ' + (i + 1))}</b>${crTxt(m.zone) ? `<span class="crl-tag">${crEsc(m.zone)}</span>` : ''}</div>
-      ${ln ? `<div class="crl-rm-l">${crEsc(ln)}</div>` : ''}${crTxt(m.cue) ? `<div class="crl-rm-c">${crEsc(m.cue).replace(/\n/g, '<br>')}</div>` : ''}${crTxt(m.errors) ? `<div class="crl-rm-e">✗ ${crEsc(m.errors).replace(/\n/g, '<br>')}</div>` : ''}
+      ${ln ? `<div class="crl-rm-l">${crEsc(ln)}</div>` : ''}${crTxt(m.cue) ? `<div class="crl-rm-c">${crFOut(m.cue, m.cue_h)}</div>` : ''}${crTxt(m.errors) ? `<div class="crl-rm-e">✗ ${crFOut(m.errors, m.errors_h)}</div>` : ''}
       <div class="crl-tks">${Array.from({ length: n }, (_, k) => `<button type="button" class="crl-tk${k < d ? ' on' : ''}" onclick="crLectSerie(${i},${k})" aria-label="Série ${k + 1}" aria-pressed="${k < d}">${k < d ? '✓' : k + 1}</button>`).join('')}</div></div>`;
   }).join('');
   const rec = S.rec ? `<div class="crl-rec"><span>Récup</span><b id="crl-rec-t">${crLectFmtT((S.rec.end - performance.now()) / 1000)}</b><span class="crl-rec-n">${crEsc(S.rec.label)}</span><button type="button" onclick="crLectRecStop()" aria-label="Arrêter la récupération">✕</button></div>` : '';
@@ -424,7 +424,7 @@ function crEvoHtml(x) {
     return `<div class="cr-evo"><div class="cr-evo-h"><span style="flex:1;">Évolution N°${i + 1}</span>
       <button type="button" class="crc-mini" ${i === 0 ? 'disabled' : ''} onclick="crEvoMove(${i},-1)">↑</button><button type="button" class="crc-mini" ${i === a.length - 1 ? 'disabled' : ''} onclick="crEvoMove(${i},1)">↓</button><button type="button" class="crc-mini" style="color:#ff6b6b;" onclick="crEvoDel(${i})">✕</button></div>
       <input class="cr-in" placeholder="Titre court (ex. Ajout d’un défenseur)" value="${crEsc(e.title)}" oninput="crEvoSet(${i},'title',this.value)">
-      <textarea class="cr-in cr-grow" rows="2" id="cr-evo-${i}" style="margin-top:6px;" placeholder="Ce qui change : espace, contrainte, effectif, règle…" oninput="crEvoSet(${i},'text',this.value);crGrow(this)">${crEsc(e.text)}</textarea>
+      <div style="margin-top:6px;">${crFBox('cr-evo-' + i, 'crEvoRef()[' + i + ']', 'text', 'Ce qui change : espace, contrainte, effectif, règle…', "crEvoSet(" + i + ",'text',v)", e.text, e.text_h)}</div>
       <div class="cr-evo-sub">Schéma de cette évolution</div>${sch}
       <div class="cr-evo-sub">Ajouts <span class="cr-subd" style="display:inline;">(le reste est repris de la situation de base)</span></div>${crEvoAddHtml(x, e, i)}</div>`;
   }).join('');
