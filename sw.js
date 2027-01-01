@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — sw.js — dernière modification : version z138 (31/12/2026)
+// Prépa U15 HBCCS — sw.js — dernière modification : version z139 (01/01/2027)
 const CACHE_NAME = 'prepa-u15-hbccs-v2';
 const APP_SHELL = [
   './',

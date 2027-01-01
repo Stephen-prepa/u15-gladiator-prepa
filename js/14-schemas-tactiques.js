@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/14-schemas-tactiques.js — dernière modification : version z113 (04/12/2026)
+// Prépa U15 HBCCS — js/14-schemas-tactiques.js — dernière modification : version z139 (01/01/2027)
 // ===================== SCHÉMAS TACTIQUES (module) =====================
 // Étape 1 : modèle de données + rendu SVG en lecture seule. Unités : mètres (terrain de handball 40 × 20 m).
 // Drawing : { id, title, view:'half'|'full'|'goal'|'free', elements:[Element], updatedAt, validatedAt, variant ('B', 'C'… : variante de l'étape qui précède), ballPlay (id du ballon joué dans l'étape, si plusieurs ballons) }
@@ -24,22 +24,37 @@ const SCH_OUT = 2; // z81 : on peut poser joueurs et outils jusqu'à 2 m hors du
 const SCH_COL = { floor: '#F4F8FC', zone: '#DCEAF6', line: '#003D7A', ball: '#F2B705', cone: '#F28C28', disc: '#2EAD5B', stroke: '#14213D', att: '#1B2A5E', attOut: '#F4F8FC', attRing: '#F5C400', attLine: '#0A1628', def: '#E8543A', gk: '#0052B4', shot: '#C0392B', parent: '#8E5BD9', coach: '#2ECC71', hoop: '#2F7DE1', badge: '#14213D', zoneFill: '#2F7DE1' };
 const SCH_MAX_BALLS = Infinity; // aucun plafond : autant de ballons que voulu
 const SCH_BALL_COLS = [['#F2B705', '#14213D'], ['#2F7DE1', '#FFFFFF'], ['#1FA35C', '#FFFFFF'], ['#8E5BD9', '#FFFFFF'], ['#E8543A', '#FFFFFF'], ['#17A2B8', '#FFFFFF'], ['#E84393', '#FFFFFF'], ['#14213D', '#FFFFFF']]; // [fond, chiffre] du ballon 1 à 8 (au-delà, les couleurs se répètent : le chiffre les distingue)
-const SCH_BALL_OFFS = [{ x: 0.45, y: -0.68 }, { x: -0.45, y: -0.68 }, { x: 0.45, y: 0.68 }, { x: -0.45, y: 0.68 }]; // place du ballon porté, selon son numéro (deux ballons chez le même joueur ne se superposent pas)
+const SCH_BALL_OFFS = [{ x: 0.5, y: -0.5 }, { x: -0.5, y: -0.5 }, { x: 0, y: -0.95 }, { x: 0, y: -1.4 }]; // z139 : ballon porté, dans le repère du joueur (devant = y négatif) : 1er = main droite, 2e = main gauche, puis devant au centre
 const SCH_BALL_OFF = SCH_BALL_OFFS[0];
-function schBallOff(i) {
-  i = i || 0; if (SCH_BALL_OFFS[i]) return SCH_BALL_OFFS[i];
-  const a = ((i - 4) * 47 + 20) * Math.PI / 180, r = 1.15 + 0.2 * Math.floor((i - 4) / 8); // au-delà de 4 ballons chez un même joueur : couronne autour de lui
-  return { x: Math.round(Math.cos(a) * r * 100) / 100, y: Math.round(Math.sin(a) * r * 100) / 100 };
+// Décalage du ballon n° i chez le porteur h : tourne avec le joueur (comme ses bras levés) et suit sa taille
+function schBallOff(i, h) {
+  i = i || 0; const b = SCH_BALL_OFFS[i] || { x: 0, y: -1.4 - 0.45 * (i - 3) };
+  if (!h) return b;
+  const rot = ((h.type === 'DEFENDER' ? 180 : 0) + (+h.rotation || 0)) * Math.PI / 180, c = Math.cos(rot), sn = Math.sin(rot), sc = h.scale || 1;
+  return { x: Math.round((b.x * c - b.y * sn) * sc * 100) / 100, y: Math.round((b.x * sn + b.y * c) * sc * 100) / 100 };
+}
+// Place du ballon chez son porteur : 0 = main droite, 1 = main gauche, puis devant ; compte les ballons déjà chez le même joueur (une colonne de joueurs avec un ballon chacun : tous dans la main droite)
+function schBallSlot(ball, els) {
+  const h = schBallHolder(ball, els); if (!h) return 0; let k = 0;
+  for (const e of els) { if (e === ball || e.id === ball.id) return k; if (e.type === 'BALL') { const q = schBallHolder(e, els); if (q && q.id === h.id) k++; } }
+  return k;
 }
 function schBallIdx(ball, els) { let i = 0; for (const e of els) { if (e === ball || e.id === ball.id) return i; if (e.type === 'BALL') i++; } return 0; }
-// Ballon de handball (z75) : toujours le même dessin ; s'il y a plusieurs ballons, un petit badge numéroté de la couleur du ballon (et un anneau) les distingue
+// Ballon (z139) : ballon classique, quadrillage losangique noir et blanc en alternance ; s'il y a plusieurs ballons, un petit badge numéroté de la couleur du ballon (et un anneau) les distingue
+let schBallUid = 0;
 function schBallSvg(x, y, k, opacity, i, multi) {
-  const o = opacity != null ? `opacity="${opacity}"` : '', r = (multi ? 0.4 : 0.34) * k, st = SCH_COL.stroke, sw = schR(r * 0.2, 3), sx = schR(x, 3), sy = schR(y, 3);
-  const c = SCH_BALL_COLS[(i || 0) % SCH_BALL_COLS.length], seam = (ang) => { const a = ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a); return `M${schR(sx + ca * r * 0.22, 3)} ${schR(sy + sa * r * 0.22, 3)} Q${schR(sx + ca * r * 0.6 - sa * r * 0.18, 3)} ${schR(sy + sa * r * 0.6 + ca * r * 0.18, 3)} ${schR(sx + ca * r * 0.97, 3)} ${schR(sy + sa * r * 0.97, 3)}`; };
-  let g = `<circle cx="${sx}" cy="${sy}" r="${schR(r, 3)}" fill="${SCH_COL.ball}" stroke="${st}" stroke-width="${sw}"/>`
-    + `<path d="${seam(-90)} ${seam(30)} ${seam(150)}" fill="none" stroke="${st}" stroke-width="${schR(r * 0.12, 3)}" stroke-linecap="round"/>`
-    + `<circle cx="${sx}" cy="${sy}" r="${schR(r * 0.22, 3)}" fill="none" stroke="${st}" stroke-width="${schR(r * 0.1, 3)}"/>`
-    + `<path d="M${schR(sx - r * 0.62, 3)} ${schR(sy - r * 0.5, 3)} Q${schR(sx - r * 0.45, 3)} ${schR(sy - r * 0.78, 3)} ${schR(sx - r * 0.05, 3)} ${schR(sy - r * 0.84, 3)}" fill="none" stroke="#fff" stroke-opacity="0.65" stroke-width="${schR(r * 0.13, 3)}" stroke-linecap="round"/>`;
+  const o = opacity != null ? `opacity="${opacity}"` : '', r = (multi ? 0.4 : 0.34) * k, st = SCH_COL.stroke, sw = schR(r * 0.16, 3), sx = schR(x, 3), sy = schR(y, 3);
+  const c = SCH_BALL_COLS[(i || 0) % SCH_BALL_COLS.length], d = r * 0.36, id = 'sbc' + (++schBallUid);
+  let cells = '';
+  for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) {
+    if (a % 2 !== 0 || b % 2 !== 0) continue; // losanges noirs aux nœuds pairs du réseau : ils se touchent par les pointes, les losanges blancs comblent les vides (damier)
+    const cx = sx + a * d, cy = sy + b * d; if (Math.hypot(cx - sx, cy - sy) > r + d) continue;
+    cells += `M${schR(cx - d, 3)} ${schR(cy, 3)}L${schR(cx, 3)} ${schR(cy - d, 3)}L${schR(cx + d, 3)} ${schR(cy, 3)}L${schR(cx, 3)} ${schR(cy + d, 3)}Z`;
+  }
+  let g = `<clipPath id="${id}"><circle cx="${sx}" cy="${sy}" r="${schR(r, 3)}"/></clipPath>`
+    + `<circle cx="${sx}" cy="${sy}" r="${schR(r, 3)}" fill="#fff"/>`
+    + `<path d="${cells}" fill="${st}" clip-path="url(#${id})"/>`
+    + `<circle cx="${sx}" cy="${sy}" r="${schR(r, 3)}" fill="none" stroke="${st}" stroke-width="${sw}"/>`;
   if (multi) {
     const lab = (i || 0) + 1, br = r * 0.58, bx = schR(sx + r * 0.78, 3), by = schR(sy - r * 0.78, 3);
     g += `<circle cx="${sx}" cy="${sy}" r="${schR(r, 3)}" fill="none" stroke="${c[0]}" stroke-width="${schR(r * 0.2, 3)}"/>`
@@ -120,7 +135,7 @@ function schBallHolder(ball, els) {
 }
 // Position de départ du ballon pour l'étape : à côté du porteur s'il y en a un, sinon à sa propre position
 function schBallStart(ball, els) {
-  const h = schBallHolder(ball, els), o = schBallOff(schBallIdx(ball, els));
+  const h = schBallHolder(ball, els), o = schBallOff(schBallSlot(ball, els), h);
   return h ? { x: h.x + o.x, y: h.y + o.y, holder: h } : { x: ball.x, y: ball.y, holder: null };
 }
 
@@ -358,7 +373,7 @@ function schPlan(d0) {
   // un état de possession PAR ballon : porteur (ou position au sol) et instant à partir duquel il peut être rejoué
   const bs = els.filter(e => e.type === 'BALL').slice(0, SCH_MAX_BALLS).map((b, i) => {
     const st = schBallStart(b, els), g = st.holder ? null : { x: st.x, y: st.y };
-    return { el: b, id: b.id, i, poss: st.holder ? st.holder.id : null, ground: g, tAvail: 0, init: { poss: st.holder ? st.holder.id : null, ground: g } };
+    return { el: b, id: b.id, i, slot: schBallSlot(b, els), poss: st.holder ? st.holder.id : null, ground: g, tAvail: 0, init: { poss: st.holder ? st.holder.id : null, ground: g } };
   });
   const segs = {}, events = [], windows = {}, warnings = [], ballOf = {};
   let maxEnd = 0;
@@ -406,14 +421,14 @@ function schPlan(d0) {
   });
   Object.keys(segs).forEach(id => segs[id].sort((p, q) => p.t0 - q.t0));
   const D = Math.max(gr.total || SCH_EMPTY, maxEnd + 0.2);
-  const balls = bs.map(z => ({ el: z.el, id: z.id, i: z.i, init: z.init, fin: { poss: z.poss, ground: z.ground } }));
+  const balls = bs.map(z => ({ el: z.el, id: z.id, i: z.i, slot: z.slot, init: z.init, fin: { poss: z.poss, ground: z.ground } }));
   // ball / fin / init : premier ballon (compatibilité)
   return { d, els, byId, segs, pre, own, events, windows, warnings, D, balls, ballOf, ball: balls[0] ? balls[0].el : undefined, fin: balls[0] ? balls[0].fin : { poss: null, ground: null }, init: balls[0] ? balls[0].init : null };
 }
 function schPlanState(p, tau) {
   const pos = {};
   p.els.forEach(e => { if (!schIsAction(e)) pos[e.id] = (schIsPlayer(e) ? schPosOn(e, p.segs[e.id] || [], tau) : { x: e.x, y: e.y }); });
-  const heldAt = (id, t, i) => { const q = schPosOn(p.byId[id], p.segs[id] || [], t), o = schBallOff(i); return { x: q.x + o.x, y: q.y + o.y }; };
+  const heldAt = (id, t, i) => { const q = schPosOn(p.byId[id], p.segs[id] || [], t), o = schBallOff(i, p.byId[id]); return { x: q.x + o.x, y: q.y + o.y }; };
   const bpos = {};
   p.balls.forEach(b => {
     let cur = { poss: b.init.poss, ground: b.init.ground }, done = false;
@@ -424,7 +439,7 @@ function schPlanState(p, tau) {
         const mid = (ev.t0 + ev.t1) / 2, P0 = ev.a.points[0], PE = ev.a.points[ev.a.points.length - 1];
         if (tau < ev.t1) {
           const out = tau < mid, u = out ? schEase((tau - ev.t0) / (mid - ev.t0)) : schEase((tau - mid) / (ev.t1 - mid)), q = schPointAt(ev.a.points, out ? u : 1 - u, ev.a.path);
-          const Ta = ev.to ? heldAt(ev.to, mid, b.i) : { x: PE.x, y: PE.y }, Sf = heldAt(ev.from, ev.t0, b.i), Tf = heldAt(ev.from, ev.t1, b.i);
+          const Ta = ev.to ? heldAt(ev.to, mid, b.slot) : { x: PE.x, y: PE.y }, Sf = heldAt(ev.from, ev.t0, b.slot), Tf = heldAt(ev.from, ev.t1, b.slot);
           bpos[b.id] = out ? { x: q.x + (Sf.x - P0.x) * (1 - u) + (Ta.x - PE.x) * u, y: q.y + (Sf.y - P0.y) * (1 - u) + (Ta.y - PE.y) * u }
                            : { x: q.x + (Ta.x - PE.x) * (1 - u) + (Tf.x - P0.x) * u, y: q.y + (Ta.y - PE.y) * (1 - u) + (Tf.y - P0.y) * u };
           done = true; break;
@@ -433,14 +448,14 @@ function schPlanState(p, tau) {
       }
       if (tau < ev.t1) {
         const u = schEase((tau - ev.t0) / (ev.t1 - ev.t0)), q = schPointAt(ev.a.points, u, ev.a.path), P0 = ev.a.points[0], PE = ev.a.points[ev.a.points.length - 1];
-        const S = cur.poss ? heldAt(cur.poss, ev.t0, b.i) : { x: P0.x, y: P0.y };
-        const T = (ev.type === 'PASS' && ev.to) ? heldAt(ev.to, ev.t1, b.i) : { x: PE.x, y: PE.y };
+        const S = cur.poss ? heldAt(cur.poss, ev.t0, b.slot) : { x: P0.x, y: P0.y };
+        const T = (ev.type === 'PASS' && ev.to) ? heldAt(ev.to, ev.t1, b.slot) : { x: PE.x, y: PE.y };
         bpos[b.id] = { x: q.x + (S.x - P0.x) * (1 - u) + (T.x - PE.x) * u, y: q.y + (S.y - P0.y) * (1 - u) + (T.y - PE.y) * u };
         done = true; break;
       }
       cur = (ev.type === 'PASS' && ev.to) ? { poss: ev.to, ground: null } : { poss: null, ground: ev.end };
     }
-    if (!done) bpos[b.id] = cur.poss ? heldAt(cur.poss, tau, b.i) : cur.ground;
+    if (!done) bpos[b.id] = cur.poss ? heldAt(cur.poss, tau, b.slot) : cur.ground;
   });
   const drawn = {};
   p.els.forEach(e => { if (!schIsAction(e)) return; const w = p.windows[e.id]; if (!w || tau < w[0]) return; drawn[e.id] = schEase((tau - w[0]) / (w[1] - w[0])); });
@@ -480,7 +495,7 @@ function schGhosts(plan, tau) {
     if (cur && Math.hypot(cur.x - s0.x, cur.y - s0.y) > 0.08) pts.push(s0);
     plan.events.forEach(ev => {
       if (ev.ball !== b.id || tau < ev.t0 || !ev.from || !plan.byId[ev.from]) return;
-      const q = schPosOn(plan.byId[ev.from], plan.segs[ev.from] || [], ev.t0), o = schBallOff(b.i), S = { x: q.x + o.x, y: q.y + o.y };
+      const q = schPosOn(plan.byId[ev.from], plan.segs[ev.from] || [], ev.t0), o = schBallOff(b.slot, plan.byId[ev.from]), S = { x: q.x + o.x, y: q.y + o.y };
       if (!pts.some(p => same(p, S))) pts.push(S);
     });
     pts.forEach(p => out.balls.push({ x: p.x, y: p.y, s: b.el.scale, i: b.i, m: multi }));

@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z113 (04/12/2026)
+// Prépa U15 HBCCS — js/16-editeur-schemas-outils.js — dernière modification : version z139 (01/01/2027)
 // ----- Outils (barre du bas) -----
 // Barre d'outils à plat sur 2 lignes (le plus utile en premier, à gauche). Ce qui ne tient pas dans 2 lignes passe sous « Plus ».
 const SCH_TOOL_ORDER = ['PLAYER', 'DEFENDER', '@def', 'BALL', 'DISC', '@slalom', 'MOVE', 'PASS', 'PASS2', 'SHOT', 'select', 'multi', 'RUN', 'GOALKEEPER', 'SCREEN', 'CONE', 'POLE', 'HOOP', 'HURDLE', 'LADDER', 'POPUP_GOAL', 'ZONE_RECT', 'TEXT', 'ZONE_CIRCLE', 'BALLOON', 'BALL_BOX', 'DUMMY', 'MAT', 'BENCH', 'BOX', 'RECT', '@att', 'pan', 'PEN', 'ERASER'];
@@ -195,6 +195,8 @@ function schEdRad(e) {
   if (schIsPlayer(e)) return SCH_PR * (e.scale || 1);
   return ({ HURDLE: 0.85, BALL_BOX: 0.85, POPUP_GOAL: 0.85, BALL: 0.5 }[e.type] || 0.55) * (e.scale || 1);
 }
+// nombre de ballons déjà chez le joueur h (sans compter le ballon el) : donne la place du ballon dans sa main
+function schBallTaken(h, el, els) { return h ? els.filter(e => e.type === 'BALL' && e.id !== el.id && e.holderId === h.id).length : 0; }
 function schEdPos(e, els) { return e.type === 'BALL' ? schBallStart(e, els) : { x: e.x, y: e.y }; }
 function schEdHandles(e) {
   if (schIsAction(e)) {
@@ -507,7 +509,7 @@ function schEdUp(e) {
     dr.ids.forEach(id => {
       const el = els.find(x => x.id === id); if (!el) return;
       if (schIsAction(el)) { if (el.fromElementId && !dr.ids.includes(el.fromElementId)) delete el.fromElementId; if (el.toElementId && !dr.ids.includes(el.toElementId)) delete el.toElementId; }
-      else if (el.type === 'BALL' && el.holderId === '-') { const h = schNearestPlayer(els, el, 1.2); if (h) { const bo = schBallOff(schBallIdx(el, els)); el.holderId = h.id; el.x = h.x + bo.x; el.y = h.y + bo.y; } }
+      else if (el.type === 'BALL' && el.holderId === '-') { const h = schNearestPlayer(els, el, 1.2); if (h) { const bo = schBallOff(schBallTaken(h, el, els), h); el.holderId = h.id; el.x = h.x + bo.x; el.y = h.y + bo.y; } }
     });
     if (dr.snap0 !== schEdSnapStr()) { schEdPush(dr.snap0); schEdChanged(true); } else schEdPanel();
     return;
@@ -521,7 +523,7 @@ function schEdUp(e) {
   }
   if (dr.kind === 'move') {
     const el = els.find(x => x.id === dr.id);
-    if (el && el.type === 'BALL' && dn.moved) { const h = schNearestPlayer(els, el, 1.2); if (h) { const bo = schBallOff(schBallIdx(el, els)); el.holderId = h.id; el.x = h.x + bo.x; el.y = h.y + bo.y; } }
+    if (el && el.type === 'BALL' && dn.moved) { const h = schNearestPlayer(els, el, 1.2); if (h) { const bo = schBallOff(schBallTaken(h, el, els), h); el.holderId = h.id; el.x = h.x + bo.x; el.y = h.y + bo.y; } }
     if (dr.snap0 !== schEdSnapStr()) { schEdPush(dr.snap0); schEdChanged(true); }
     else if (!dn.moved) { schEdPanel(); }
     return;
@@ -622,7 +624,7 @@ function schEdPlace(type, pt) {
     const nb = els.filter(e => e.type === 'BALL').length; // chaque appui pose un NOUVEAU ballon (4 au plus) ; pour déplacer un ballon, on le fait glisser
     if (nb >= SCH_MAX_BALLS) { schEdToast(SCH_MAX_BALLS + ' ballons maximum par étape'); S.undo.pop(); return; }
     el = schNormElement(o); els.push(el);
-    const h = schNearestPlayer(els, el, 1.2), bo = schBallOff(nb); if (h) { el.holderId = h.id; el.x = h.x + bo.x; el.y = h.y + bo.y; } else el.holderId = '-';
+    const h = schNearestPlayer(els, el, 1.2), bo = schBallOff(schBallTaken(h, el, els), h); if (h) { el.holderId = h.id; el.x = h.x + bo.x; el.y = h.y + bo.y; } else el.holderId = '-';
     if (nb > 0) schEdToast('Ballon ' + (nb + 1) + ' posé');
   } else { el = schNormElement(o); els.push(el); }
   S.sel = el.id;

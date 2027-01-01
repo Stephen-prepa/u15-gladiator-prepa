@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z118 (09/12/2026)
+// Prépa U15 HBCCS — js/15-editeur-schemas-base.js — dernière modification : version z139 (01/01/2027)
 // ===================== ÉDITEUR =====================
 // Superposition plein écran (ajoutée à <html>, comme le lecteur). Les exercices créés ici sont gardés sur l'appareil (localStorage) en attendant la sauvegarde Supabase (étape 4).
 const SCH_GROUPS = [
@@ -238,9 +238,11 @@ function schNextFrom(d0) {
     if (schIsPlayer(e)) { c.x = schR(st.pos[e.id].x, 2); c.y = schR(st.pos[e.id].y, 2); }
     out.push(c);
   });
+  const slotUsed = {};
   out.filter(e => e.type === 'BALL').forEach((b, i) => {
     const pb = plan.balls.find(z => z.id === b.id); if (!pb) return;
-    const f = pb.fin, o = schBallOff(i);
+    const f = pb.fin, sl = f.poss ? (slotUsed[f.poss] || 0) : 0; if (f.poss) slotUsed[f.poss] = sl + 1;
+    const o = schBallOff(sl, f.poss ? plan.byId[f.poss] : null);
     if (f.poss && plan.byId[f.poss]) { const p = st.pos[f.poss]; b.holderId = f.poss; b.x = schR(p.x + o.x, 2); b.y = schR(p.y + o.y, 2); }
     else if (f.ground) { b.holderId = '-'; b.x = schR(f.ground.x, 2); b.y = schR(f.ground.y, 2); }
   });
