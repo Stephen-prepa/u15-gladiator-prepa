@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/14-schemas-tactiques.js — dernière modification : version z139 (01/01/2027)
+// Prépa U15 HBCCS — js/14-schemas-tactiques.js — dernière modification : version z141 (01/01/2027)
 // ===================== SCHÉMAS TACTIQUES (module) =====================
 // Étape 1 : modèle de données + rendu SVG en lecture seule. Unités : mètres (terrain de handball 40 × 20 m).
 // Drawing : { id, title, view:'half'|'full'|'goal'|'free', elements:[Element], updatedAt, validatedAt, variant ('B', 'C'… : variante de l'étape qui précède), ballPlay (id du ballon joué dans l'étape, si plusieurs ballons) }
@@ -263,8 +263,15 @@ function schElementSvg(e, k) {
   }
   return '';
 }
-function schActionSvg(a, badge) {
-  const C = SCH_COL, P = a.points, s = a.scale || 1, col = a.color || (a.type === 'SHOT' ? C.shot : C.stroke), w = (a.type === 'SHOT' ? 0.11 : 0.07) * s;
+// z140 : couleur du joueur qui exécute un tracé (joueur du plan d'animation, sinon celui d'où il part, sinon le plus proche du départ)
+function schActOwnCol(a, els, own) {
+  let o = own && own[a.id];
+  if (!o && a.fromElementId) o = els.find(e => e.id === a.fromElementId);
+  if (!o && a.points && a.points[0]) { let bd = 1.8; els.forEach(e => { if (!schIsPlayer(e)) return; const dd = Math.hypot(e.x - a.points[0].x, e.y - a.points[0].y); if (dd < bd) { bd = dd; o = e; } }); }
+  return o && schIsPlayer(o) && o.color ? o.color : null;
+}
+function schActionSvg(a, badge, oc) {
+  const C = SCH_COL, P = a.points, s = a.scale || 1, col = a.color || oc || (a.type === 'SHOT' ? C.shot : C.stroke), w = (a.type === 'SHOT' ? 0.11 : 0.07) * s;
   const pm = a.path === 'v' || a.path === 'r' ? a.path : '', t = schEndTangent(P, pm), e = P[P.length - 1], px = -t.uy, py = t.ux;
   let g = '';
   if (a.type === 'SCREEN') {
@@ -308,7 +315,8 @@ function schBodySvg(f) {
   let body = '';
   sorted(els.filter(e => e.type === 'ZONE_RECT' || e.type === 'ZONE_CIRCLE')).forEach(e => { body += withO(e, schElementSvg(e)); });
   sorted(els.filter(e => SCH_FLOOR.includes(e.type))).forEach(e => { body += withO(e, schElementSvg(e)); });
-  f.acts.forEach(x => { body += schActionSvg(x.a, x.badge); });
+  const pcol = els.some(e => schIsPlayer(e) && e.color); // tracé de la couleur du joueur qui l'exécute (z140)
+  f.acts.forEach(x => { body += schActionSvg(x.a, x.badge, pcol ? schActOwnCol(x.a, els, f.own) : null); });
   sorted(f.pghosts || []).forEach(e => { body += withO(e, schElementSvg(e)); });
   sorted(els.filter(schIsPlayer)).forEach(e => { body += withO(e, schElementSvg(e)); });
   sorted(els.filter(e => SCH_OBJECTS.includes(e.type) && !SCH_FLOOR.includes(e.type))).forEach(e => { body += withO(e, schElementSvg(e)); });
@@ -323,6 +331,7 @@ function schDrawingSvg(d, o) {
   o = o || {}; d = schNormDrawing(d);
   const vw = schView(d.view), els = d.elements, balls = els.filter(e => e.type === 'BALL');
   const f = { els: els.filter(e => !schIsAction(e) && e.type !== 'BALL'), acts: o.hideActions ? [] : els.filter(schIsAction).map(a => ({ a, badge: true })), balls: [], ghosts: [] };
+  if (els.some(e => schIsPlayer(e) && e.color)) { try { f.own = schPlan(d).own; } catch (x) { } }
   balls.forEach((b, i) => { const st = schBallStart(b, els), m = balls.length > 1; if (o.showBallStart !== false) f.ghosts.push({ x: st.x, y: st.y, s: b.scale, i, m }); if (!o.hideBall) f.balls.push({ x: st.x, y: st.y, s: b.scale, i, m }); });
   return `<svg viewBox="${vw.vb.join(' ')}" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;border-radius:10px;background:#fff;touch-action:manipulation;">${schCourtSvg(d.view)}${schBodySvg(f)}</svg>`;
 }
@@ -516,7 +525,7 @@ function schAt(tl, t) {
   const addGhosts = (f, plan, tau, fade) => { if (fade <= 0) return; const g = schGhosts(plan, tau); g.balls.forEach(b => f.ghosts.push({ ...b, o: fade })); g.players.forEach(e => f.pghosts.push({ ...e, _o: SCH_GHOST_OPACITY * fade })); };
   if (!inTrans) {
     const st = schPlanState(ph.plan, Math.min(tau, ph.D)), f = { els: mk(ph.plan, st), acts: [], balls: [], ghosts: [], pghosts: [] };
-    ph.plan.els.forEach(a => { if (!schIsAction(a) || st.drawn[a.id] == null) return; const u = st.drawn[a.id]; f.acts.push({ a: u >= 0.999 ? a : (a.path ? { ...a, points: schSubPath(a, Math.max(0.001, u)), path: 'v' } : { ...a, points: schSub(a, Math.max(0.001, u)) }), badge: false }); });
+    f.own = ph.plan.own; ph.plan.els.forEach(a => { if (!schIsAction(a) || st.drawn[a.id] == null) return; const u = st.drawn[a.id]; f.acts.push({ a: u >= 0.999 ? a : (a.path ? { ...a, points: schSubPath(a, Math.max(0.001, u)), path: 'v' } : { ...a, points: schSub(a, Math.max(0.001, u)) }), badge: false }); });
     const multi = ph.plan.balls.length > 1;
     ph.plan.balls.forEach(b => { const q = st.balls[b.id]; f.balls.push({ x: q.x, y: q.y, s: b.el.scale, i: b.i, m: multi }); });
     addGhosts(f, ph.plan, Math.min(tau, ph.D), schGhostFade(tau, ph.D));
