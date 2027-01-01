@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z143 (01/01/2027)
+// Prépa U15 HBCCS — js/08-createur-seances.js — dernière modification : version z147 (01/01/2027)
 // ---------- Créateur de séances (coach) ----------
 const CR_CATS = ['Baby (3-5 ans)', '-7 ans', '-9 ans', '-11 ans', '-13 ans', '-15 ans', '-17 ans', '-18 ans', 'Seniors', 'Loisirs', 'Détection', 'Gardiens'];
 const CR_PUBLICS = ['Mixte', 'Garçons', 'Filles'];
@@ -630,6 +630,7 @@ function crBlockInfo(b) {
   return d >= 0 ? 'Exercices : ' + sm + ' min · il reste ' + d + ' min à remplir' : '<b class="over">Exercices : ' + sm + ' min · dépasse de ' + (-d) + ' min</b>';
 }
 function crBlockMin(b) {
+  if (typeof oppOn === 'function' && oppOn(b)) return parseInt(b.minutes, 10) || 0; // bloc d'opposition : durée du bloc (z147)
   const ex = b.exercises || [], pv = parseInt(b.prevu, 10) || 0;
   if (ex.length && pv > 0) return pv;
   return ex.length ? ex.reduce((s, x) => s + (parseInt(x.minutes, 10) || 0), 0) : (parseInt(b.minutes, 10) || 0);
@@ -702,11 +703,12 @@ function crRenderBlocks() {
         <button type="button" onclick="crDupBlock(${bi})" title="Dupliquer">⧉</button>
         <button type="button" style="color:#ff6b6b;" onclick="crDelBlock(${bi})" title="Supprimer">✕</button>
       </div>
-      ${exs}
-      <button type="button" class="cr-add" onclick="crKindPick(${bi})">＋ Ajouter un exercice</button>
+      ${oppBlockHtml(b, bi, nEx)}
+      ${oppOn(b) ? '' : exs}
+      ${oppOn(b) ? '' : `<button type="button" class="cr-add" onclick="crKindPick(${bi})">＋ Ajouter un exercice</button>`}
     </div>`;
   }).join('');
-  crUpdateTotals();
+  crUpdateTotals(); oppAfterRender();
 }
 function crFlatIdx(bi, ei) { return crExFlat().findIndex(a => a[0] === bi && a[1] === ei); }
 // z122 : un bloc qui ne contient qu'UN exercice : son temps suit celui du bloc (plusieurs exercices : chaque durée reste réglée à part)
@@ -910,7 +912,7 @@ function crOpenFiche(id, exId) {
   let exNum = 0, rows = '', arts = '';
   (p.blocks || []).forEach((b, bi) => {
     const list = b.exercises || [];
-    rows += `<div class="cr-fiche-row blk"><span>${crEsc(b.name || 'Bloc')}${crTxt(b.objective) ? `<em class="cr-fiche-bobj"> — ${crEsc(b.objective)}</em>` : ''}</span><span>${crFmtDur(crBlockMin(b))}</span></div>`;
+    rows += `<div class="cr-fiche-row blk"><span>${crEsc(b.name || 'Bloc')}${crTxt(b.objective) ? `<em class="cr-fiche-bobj"> — ${crEsc(b.objective)}</em>` : ''}</span><span>${crFmtDur(crBlockMin(b))}</span></div>` + (oppOn(b) && crTxt(b.opposition.themes) ? `<div class="cr-fiche-row"><span><em class="cr-fiche-bobj">Thèmes : ${crFOut(b.opposition.themes, b.opposition.themes_h)}</em></span></div>` : '');
     list.forEach((raw, ei) => {
       const x = crNormEx(raw), n = ++exNum;
       rows += `<a class="cr-fiche-link" href="#crfx-${x.id}" onclick="crFicheGo('${x.id}');return false;"><span>${n}. ${crEsc(x.name || 'Exercice')}</span><span>${x.minutes ? crFmtDur(x.minutes) : ''}</span></a>`;
@@ -957,9 +959,9 @@ function crLectOpen(id, exId) {
   const p = (crCur && crCur.id === id) ? crCur : crPlans.find(x => x.id === id);
   if (!p) return;
   const items = [];
-  (p.blocks || []).forEach((b, bi) => (b.exercises || []).forEach((raw, ei) => items.push({ x: crNormEx(raw), bname: b.name || 'Bloc', bi, ei })));
+  (p.blocks || []).forEach((b, bi) => { if (oppOn(b)) items.push(oppLectItem(b, bi, oppCache[p.seance_date || ''])); else (b.exercises || []).forEach((raw, ei) => items.push({ x: crNormEx(raw), bname: b.name || 'Bloc', bi, ei })); });
   let k = exId ? items.findIndex(i => i.x.id === exId) : 0; if (k < 0) k = 0;
-  crLect = { p, items, k, sec: 'main', step: 0, toc: false };
+  crLect = { p, items, k, sec: 'main', step: 0, toc: false }; oppLectLoad(crLect);
   { const lectEl = document.getElementById('cr-lect'); if (lectEl) lectEl.setAttribute('data-sc', p.couleur || ''); }
   if (!crLectBound) {
     crLectBound = true;

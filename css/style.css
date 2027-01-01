@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z146 (01/01/2027) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z147 (01/01/2027) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -2120,3 +2120,20 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 
 /* z146 : un bloc sur deux légèrement grisé (lecture plus facile) */
 #coachs2-app #cr-blocks > .cr-block:nth-child(even){background:linear-gradient(rgba(120,130,150,.13),rgba(120,130,150,.13)),var(--c-card);}
+
+/* z147 : bloc d'opposition */
+.opp-bar{margin:6px 0 2px;}
+.opp-sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;}
+.opp-sw input{position:absolute;opacity:0;width:0;height:0;}
+.opp-sl{width:38px;height:22px;border-radius:12px;background:#b9c1cf;position:relative;transition:background .15s;flex:none;}
+.opp-sl:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;}
+.opp-sw input:checked + .opp-sl{background:var(--c-acc,#f2c200);}
+.opp-sw input:checked + .opp-sl:after{left:18px;}
+.opp-sw.off{opacity:.55;cursor:not-allowed;}
+.opp-box{margin:6px 0 8px;}
+.opp-th{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;font-size:12px;font-weight:800;color:var(--gris-texte);text-transform:uppercase;letter-spacing:.04em;}
+.opp-team{padding:6px 0;border-top:1px solid rgba(128,136,150,.25);font-size:13px;}
+.opp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+.opp-n{color:var(--gris-texte);font-size:12px;}
+.opp-m{margin-top:2px;color:var(--gris-texte);line-height:1.35;}
+.opp-none{font-size:13px;color:var(--gris-texte);font-style:italic;padding:4px 0;}

@@ -1,10 +1,10 @@
-// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z143 (01/01/2027)
+// Prépa U15 HBCCS — js/09-lecture-terrain.js — dernière modification : version z147 (01/01/2027)
 // ===== Lecture / Terrain : jeu ludique et renforcement musculaire (v26-10-z22) =====
 function crLectHasSchema(x) { return !!((x.schemaLib && x.schemaLib.drawings && x.schemaLib.drawings.length) || crSchemaHas(x)); }
 // jeu : but, équipes, règles (numérotées, en gros), points
 function crLectJeu(x) {
   const j = crNormJeu(x.jeu), P = (t, v, cls, h) => crTxt(v) ? `<section class="crl-sec ${cls || ''}"><h3>${t}</h3><p>${h || crEsc(v).replace(/\n/g, '<br>')}</p></section>` : '';
-  return P('But du jeu', j.goal, 'key', crFOut(j.goal, j.goal_h)) + P('Équipes et organisation', j.teams, '', crFOut(j.teams, j.teams_h)) + crLectList('Règles du jeu', (x.items || {}).regles, { num: true, cls: 'key' }) + P('Points / façon de gagner', j.points, 'key', crFOut(j.points, j.points_h));
+  return P(x._opp ? 'Thèmes de l’opposition' : 'But du jeu', j.goal, 'key', crFOut(j.goal, j.goal_h)) + P(x._opp ? 'Équipes du jour' : 'Équipes et organisation', j.teams, '', crFOut(j.teams, j.teams_h)) + crLectList('Règles du jeu', (x.items || {}).regles, { num: true, cls: 'key' }) + P('Points / façon de gagner', j.points, 'key', crFOut(j.points, j.points_h));
 }
 // ----- sons, vibrations -----
 function crLectMute() { try { return localStorage.getItem('crLectMute') === '1'; } catch (e) { return false; } }
