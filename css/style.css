@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z145 (01/01/2027) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z146 (01/01/2027) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -2117,3 +2117,6 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 
 /* z145 : fond légèrement grisé pour la carte « Intention de la séance » */
 #coachs2-app .cr-card.cr-int{background:linear-gradient(rgba(120,130,150,.13),rgba(120,130,150,.13)),var(--c-card);}
+
+/* z146 : un bloc sur deux légèrement grisé (lecture plus facile) */
+#coachs2-app #cr-blocks > .cr-block:nth-child(even){background:linear-gradient(rgba(120,130,150,.13),rgba(120,130,150,.13)),var(--c-card);}
