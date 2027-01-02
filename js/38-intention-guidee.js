@@ -1,4 +1,4 @@
-// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z150 (02/01/2027)
+// Prépa U15 HBCCS — js/38-intention-guidee.js — dernière modification : version z151 (02/01/2027)
 // ---------- Intention guidée (défense) + bouton « Exemple » du créateur de séance ----------
 // Données d'une séance : crCur.intention_guidee = { on, sys, cas, arts: [articulations cochées], ck: { 'système|case|articulation': [comportements cochés] } }
 // Listes partagées entre coachs (table app_settings, valeur = texte JSON) :
@@ -72,7 +72,7 @@ var igCmpRows = 0; // nombre de lignes demandées par « + Ajouter » (remis à 
 function igCmpSrc() { var g = igG(crCur); return (g && g.on) ? igLibre(g) : String(crCur.comportements_attendus || ''); }
 function igCmpLines() { return igCmpSrc().split('\n').map(function (l) { return l.replace(/\s+$/, ''); }).filter(function (l) { return l.trim(); }); }
 function igCmpRow(n, v, vh) { // v = texte, vh = même ligne mise en forme (z150 : zone G/I/S)
-  return '<div class="ig-row"><span class="ig-n">' + n + '</span><div class="cr-in cr-rich ig-ci" contenteditable="true" role="textbox" data-ph="Un comportement observable" oninput="igCmpIn()" onkeydown="igCmpKey(event,this)" onpaste="igCmpPaste(event,this)">' + (vh != null ? vh : crEsc(v)) + '</div><button type="button" class="ig-x" title="Vider ou retirer la ligne" onclick="igCmpDel(this)">✕</button></div>';
+  return '<div class="ig-row"><span class="ig-n ig-grab" title="Glisse pour changer l\u2019ordre" onpointerdown="igCmpDrag(event,this)">' + n + '</span><div class="cr-in cr-rich ig-ci" contenteditable="true" role="textbox" data-ph="Un comportement observable" oninput="igCmpIn()" onkeydown="igCmpKey(event,this)" onpaste="igCmpPaste(event,this)">' + (vh != null ? vh : crEsc(v)) + '</div><button type="button" class="ig-x" title="Vider ou retirer la ligne" onclick="igCmpDel(this)">✕</button></div>';
 }
 function igCmpField() {
   var g = igG(crCur), on = !!(g && g.on), lines = igCmpLines(), hl = igCmpHtmlLines(), n = Math.max(4, lines.length, igCmpRows), h = '';
@@ -90,6 +90,29 @@ function igCmpHtmlLines() {
   return crFLines(igCmpSrc(), rich.comportements_attendus_h);
 }
 function igCmpInputs() { return Array.prototype.slice.call(document.querySelectorAll('#ig-cmp .ig-ci')); }
+// Glisser-déposer : on attrape le numéro de la ligne et on la fait monter ou descendre (souris ou doigt)
+var igDrag = null;
+function igCmpDrag(ev, handle) {
+  if (ev.button !== undefined && ev.button > 0) return;
+  var row = handle.parentNode; ev.preventDefault();
+  igDrag = { row: row }; row.classList.add('ig-drag');
+  // écoute sur toute la page : déplacer la ligne dans le DOM ferait perdre la « prise » sur la poignée
+  document.addEventListener('pointermove', igCmpDragMove);
+  document.addEventListener('pointerup', igCmpDragEnd);
+  document.addEventListener('pointercancel', igCmpDragEnd);
+}
+function igCmpDragMove(ev) {
+  if (!igDrag) return; var y = ev.clientY, rows = igCmpInputs().map(function (e) { return e.parentNode; }).filter(function (r) { return r !== igDrag.row; }), placed = false;
+  for (var i = 0; i < rows.length; i++) { var b = rows[i].getBoundingClientRect(); if (y < b.top + b.height / 2) { if (igDrag.row.nextSibling !== rows[i]) rows[i].parentNode.insertBefore(igDrag.row, rows[i]); placed = true; break; } }
+  if (!placed && rows.length) { var last = rows[rows.length - 1]; if (last.nextSibling !== igDrag.row) last.parentNode.insertBefore(igDrag.row, last.nextSibling); }
+  igCmpRenum();
+  if (y < 70) window.scrollBy(0, -14); else if (y > window.innerHeight - 70) window.scrollBy(0, 14); // défilement en bord d'écran
+}
+function igCmpDragEnd() {
+  if (!igDrag) return; var d = igDrag; igDrag = null; d.row.classList.remove('ig-drag');
+  document.removeEventListener('pointermove', igCmpDragMove); document.removeEventListener('pointerup', igCmpDragEnd); document.removeEventListener('pointercancel', igCmpDragEnd);
+  igCmpRenum(); igCmpIn();
+}
 function igCmpRenum() { var k = 0; Array.prototype.forEach.call(document.querySelectorAll('#ig-cmp .ig-row'), function (r) { k++; var s = r.querySelector('.ig-n'); if (s) s.textContent = k; }); }
 function igCmpIn() { // enregistre : lignes vides ignorées, ordre conservé (texte brut + version mise en forme)
   var rows = igCmpInputs().map(function (e) { var h = crRichSan(e).replace(/(<br>)+$/, ''); return { t: crRichText(h).replace(/\s+$/, ''), h: h }; }).filter(function (r) { return r.t.trim(); });

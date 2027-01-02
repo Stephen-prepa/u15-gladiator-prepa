@@ -1,4 +1,4 @@
-/* Prépa U15 HBCCS — css/style.css — dernière modification : version z149 (02/01/2027) */
+/* Prépa U15 HBCCS — css/style.css — dernière modification : version z151 (02/01/2027) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 :root {
   --bleu:#003F8A; --bleu-light:#0052B4;
@@ -2157,3 +2157,8 @@ html.sche-dragging,html.sche-dragging *{-webkit-user-select:none !important;user
 
 /* z149 : contexte (problématique) en tête des exercices, en mode terrain */
 .crl-ctx{border-left:3px solid var(--c-acc,#f2c200);padding-left:10px;}
+
+/* z151 : lignes de comportements déplaçables (glisser le numéro) */
+.ig-row .ig-grab{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}
+.ig-row.ig-drag{position:relative;z-index:3;border-radius:14px;background:rgba(120,130,150,.18);box-shadow:0 6px 16px rgba(0,0,0,.2);}
+.ig-row.ig-drag .ig-grab{cursor:grabbing;background:var(--c-acc,#f2c200);color:var(--c-onacc,#111);}
